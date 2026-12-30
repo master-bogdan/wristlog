@@ -155,3 +155,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Wristlog
+main.js
+.DS_Store
+# Real Garmin data and keys never belong in this repository.
+/.local/
+data.json
