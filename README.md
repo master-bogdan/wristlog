@@ -1,0 +1,2 @@
+# wristlog
+Garmin obsidian plugin
