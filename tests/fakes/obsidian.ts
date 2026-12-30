@@ -259,11 +259,40 @@ const adapter = {
   },
 };
 
+type Leaf = {
+  type: string;
+  view: ItemView | null;
+  setViewState: (state: ViewState) => Promise<void>;
+};
+type ViewState = { type: string };
+
+export abstract class ItemView {
+  readonly contentEl = Object.assign(document.createElement('div'), { addClass: () => undefined });
+  readonly app = { workspace: { on: () => undefined } };
+
+  abstract onOpen(): Promise<void>;
+
+  register(): void {
+    // A closed tab is not part of these tests.
+  }
+
+  registerEvent(): void {
+    // Neither is a change of theme.
+  }
+}
+
 export class Plugin {
+  readonly #views = new Map<string, (leaf: Leaf) => ItemView>();
+  readonly leaves: Leaf[] = [];
   readonly app = {
     vault: { adapter },
     secretStorage: { getSecret: (name: string) => world.secrets.get(name) ?? null },
-    workspace: { onLayoutReady: (listener: () => void) => this.#whenReady.push(listener) },
+    workspace: {
+      onLayoutReady: (listener: () => void) => this.#whenReady.push(listener),
+      getLeavesOfType: (type: string) => this.leaves.filter((leaf) => leaf.type === type),
+      getLeaf: () => this.#newLeaf(),
+      revealLeaf: () => Promise.resolve(),
+    },
   };
   readonly tabs: PluginSettingTab[] = [];
   readonly #commands = new Map<string, () => Promise<void>>();
@@ -300,6 +329,31 @@ export class Plugin {
   /** The person turns the plugin off. */
   unload(): void {
     this.#whenUnloaded.forEach((listener) => listener());
+  }
+
+  registerView(type: string, create: (leaf: Leaf) => ItemView): void {
+    this.#views.set(type, create);
+  }
+
+  addRibbonIcon(): void {
+    // The icon runs the same function as the command.
+  }
+
+  #newLeaf(): Leaf {
+    const leaf: Leaf = {
+      type: '',
+      view: null,
+      setViewState: async ({ type }) => {
+        if (leaf.type !== type) {
+          leaf.type = type;
+          leaf.view = this.#views.get(type)?.(leaf) ?? null;
+          await leaf.view?.onOpen();
+        }
+      },
+    };
+    this.leaves.push(leaf);
+
+    return leaf;
   }
 
   registerInterval(timer: number): number {

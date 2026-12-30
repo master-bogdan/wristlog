@@ -45,8 +45,10 @@ Each metric has its own on/off switch.
 ### Show dashboards
 
 - **Recovery** — sleep, HRV, resting heart rate, stress and Body Battery.
-- **Activity** — steps, plus weekly time and distance per sport.
+- **Activity** — steps, plus time and distance per sport, by week or, in the 7-day view, by day. The three sports with the most time have their own color. The others are added up.
 - Each opens in its own Obsidian tab with 7, 30 and 90-day views and shows only metrics that are on.
+- A missing value is a gap. Every chart has a table with its numbers.
+- They follow the Obsidian theme and update after each sync.
 - Both work offline and name Garmin as the data source.
 - The person chooses metric or imperial units. The choice changes what the dashboards show. Daily files always use metric units, so switching never rewrites data.
 

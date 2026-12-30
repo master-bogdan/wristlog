@@ -39,7 +39,7 @@
       "eslint --fix --max-warnings 0",
       "prettier --write"
     ],
-    "*.{json,md,yml}": "prettier --write"
+    "*.{css,json,md,yml}": "prettier --write"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -70,6 +70,8 @@
     }
   },
   "dependencies": {
+    "chart.js": "4.6.4",
+    "preact": "11.3.0",
     "zod": "4.6.7"
   }
 }

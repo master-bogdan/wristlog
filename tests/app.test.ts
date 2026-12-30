@@ -5,6 +5,20 @@ import WristlogPlugin from '../src/main.ts';
 import { fakeGarmin, VALID_KEY } from './fakes/garmin.ts';
 import { Plugin, type PluginSettingTab, resetWorld, world } from './fakes/obsidian.ts';
 
+// The charts are drawn on a canvas, which tests don't have. Their numbers are also in a table.
+vi.mock('chart.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  Chart: class {
+    static register(): void {
+      // Nothing to register.
+    }
+
+    destroy(): void {
+      // Nothing to destroy.
+    }
+  },
+}));
+
 type Started = { plugin: Plugin; page: PluginSettingTab };
 
 const DAILY = 'Wristlog/daily/2026-12.json';
@@ -539,6 +553,89 @@ describe('filling missing days', () => {
     world.requests.length = 0;
     await plugin.run('Sync now');
     expect(periods()).toEqual(['2026-12-28 2026-12-30']);
+  });
+});
+
+describe('dashboards', () => {
+  const open = async (plugin: Plugin, name: string): Promise<HTMLElement> => {
+    await plugin.run(`Open ${name} dashboard`);
+    const element = plugin.leaves.at(-1)?.view?.contentEl;
+
+    if (!element) {
+      throw new Error('No tab was opened.');
+    }
+
+    return element;
+  };
+  const titles = (page: HTMLElement): (string | null)[] =>
+    [...page.querySelectorAll('h3')].map(({ textContent }) => textContent);
+  /** The rows of a chart's table, without days that have no value. */
+  const rows = (page: HTMLElement, title: string): (string | null)[][] =>
+    [...page.querySelectorAll('section')]
+      .filter((section) => section.querySelector('h3')?.textContent === title)
+      .flatMap((section) => [...section.querySelectorAll('tbody tr')])
+      .map((row) => [...row.querySelectorAll('td')].map(({ textContent }) => textContent))
+      .filter(([, ...values]) => values.some((value) => value !== '–'));
+
+  it('says what to do when there is no data, and updates after the import', async () => {
+    const { plugin } = await startWithKey();
+    const page = await open(plugin, 'Recovery');
+    expect(page.textContent).toContain('press Start import');
+
+    await plugin.run('Sync now');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(titles(page)).toEqual([
+      'Sleep',
+      'Heart rate variability',
+      'Resting heart rate',
+      'Stress',
+      'Body Battery',
+    ]);
+    expect(rows(page, 'Heart rate variability')).toEqual([['Dec 29', '60 ms', '50 ms', '70 ms']]);
+    expect(page.textContent).toContain('Data source: Garmin');
+  });
+
+  it('shows only metrics that are on, in the chosen units', async () => {
+    const { plugin, page: settings } = await startWithKey();
+    await plugin.run('Sync now');
+    const page = await open(plugin, 'Activity');
+    expect(rows(page, 'Distance per sport')).toContainEqual(['Dec 28', '5 km']);
+
+    await settings.change('Units', 'imperial');
+    await settings.change('Steps', false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(titles(page)).toEqual(['Time per sport', 'Distance per sport']);
+    expect(rows(page, 'Distance per sport')).toContainEqual(['Dec 28', '3.1 mi']);
+  });
+
+  it('changes the period of every chart', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    const page = await open(plugin, 'Activity');
+    const [week] = page.querySelectorAll('button');
+    week?.click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(week?.getAttribute('aria-pressed')).toBe('true');
+    // A week shows days instead of weeks.
+    expect(rows(page, 'Time per sport')).toContainEqual(['Dec 29', '0 h 30 min']);
+  });
+
+  it('opens each dashboard only once', async () => {
+    const { plugin } = await startWithKey();
+    await open(plugin, 'Recovery');
+    await open(plugin, 'Recovery');
+
+    expect(plugin.leaves).toHaveLength(1);
+  });
+
+  it('names a damaged file', async () => {
+    world.files.set(DAILY, '{"days":');
+    const { plugin } = await startWithKey();
+
+    expect((await open(plugin, 'Recovery')).textContent).toContain(`${DAILY} is damaged`);
   });
 });
 
