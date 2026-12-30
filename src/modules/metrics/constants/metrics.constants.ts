@@ -12,10 +12,26 @@ export const METRICS = [
   { id: 'calories', group: 'Activity', name: 'Calories', isOnByDefault: true },
   { id: 'intensityMinutes', group: 'Activity', name: 'Intensity minutes', isOnByDefault: true },
   { id: 'activities', group: 'Activity', name: 'Activities', isOnByDefault: true },
+  { id: 'workouts', group: 'Activity', name: 'Workouts', isOnByDefault: true },
   { id: 'vo2Max', group: 'Fitness and body', name: 'VO2 max', isOnByDefault: true },
+  {
+    id: 'heartRateZones',
+    group: 'Fitness and body',
+    name: 'Heart rate zones',
+    isOnByDefault: true,
+  },
+  { id: 'fitnessAge', group: 'Fitness and body', name: 'Fitness age', isOnByDefault: true },
   { id: 'weight', group: 'Fitness and body', name: 'Weight', isOnByDefault: true },
   { id: 'hydration', group: 'Fitness and body', name: 'Hydration', isOnByDefault: true },
   { id: 'activityLocation', group: 'Sensitive', name: 'Activity location', isOnByDefault: false },
+  { id: 'foodLogs', group: 'Sensitive', name: 'Food logs', isOnByDefault: false },
+  { id: 'menstrualCycle', group: 'Sensitive', name: 'Menstrual cycle', isOnByDefault: false },
+  {
+    id: 'originalFiles',
+    group: 'Sensitive',
+    name: 'Original activity files',
+    isOnByDefault: false,
+  },
 ] as const;
 
 export type MetricId = (typeof METRICS)[number]['id'];

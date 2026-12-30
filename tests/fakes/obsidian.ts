@@ -37,10 +37,13 @@ export const resetWorld = (): void => {
   world.requests.length = 0;
 };
 
-export const requestUrl = (request: Request): Promise<{ status: number; text: string }> => {
-  world.requests.push(request);
+type Response = { status: number; text: string; arrayBuffer: ArrayBuffer };
 
-  return Promise.resolve(world.garmin(request));
+export const requestUrl = (request: Request): Promise<Response> => {
+  world.requests.push(request);
+  const { status, text } = world.garmin(request);
+
+  return Promise.resolve({ status, text, arrayBuffer: new TextEncoder().encode(text).buffer });
 };
 
 export const normalizePath = (path: string): string => path.replace(/\/+/g, '/');
@@ -191,6 +194,11 @@ const adapter = {
   read: (path: string) => Promise.resolve(world.files.get(path) ?? ''),
   write: (path: string, content: string) => {
     world.files.set(path, content);
+
+    return Promise.resolve();
+  },
+  writeBinary: (path: string, content: ArrayBuffer) => {
+    world.files.set(path, new TextDecoder().decode(content));
 
     return Promise.resolve();
   },

@@ -42,7 +42,11 @@ _(made-up values)_
 | VO2 max                | `runningVo2Max`, `cyclingVo2Max`, only on days Garmin updates them                                                                                                                            |
 | Weight                 | `weightKg`                                                                                                                                                                                    |
 | Hydration              | `hydrationMl`                                                                                                                                                                                 |
-| Activities             | `activities`: `id`, `type`, `name`, `start`, `minutes`, `distanceKm`, `averageHeartRate`, `calories`                                                                                          |
+| Fitness age            | `fitnessAge`, `achievableFitnessAge`                                                                                                                                                          |
+| Heart rate zones       | `zone1Start` to `zone5Start`, in beats per minute, only on days when Wristlog ran, because Garmin gives only the current zones                                                                |
+| Food logs              | `caloriesEaten`, `proteinGrams`, `carbohydrateGrams`, `fatGrams`                                                                                                                              |
+| Menstrual cycle        | `cycleDay`, `cyclePhase` (Garmin's number for the phase, which it doesn't explain)                                                                                                            |
+| Activities             | `activities`: `id`, `type`, `name`, `start`, `minutes`, `distanceKm`, `averageHeartRate`, `calories`, `minutesInZones` (heart rate zones 1 to 5), `workouts` (names of planned workouts)      |
 
 ## Raw files
 
@@ -53,5 +57,7 @@ _(made-up values)_
 - `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
 - `failed` lists what the last import of that day could not read and why, such as `sleep (HTTP 500)`.
 - One answer can hold several metrics, so a raw file may include a metric that is off.
+
+`raw/activities/2026/123.zip` is the original file of one activity, named after its `id`. It exists only when **Original activity files** is on.
 
 To build the daily files again, run **Wristlog: Rebuild daily files from saved data**.

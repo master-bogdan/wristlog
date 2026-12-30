@@ -42,11 +42,29 @@ const assertSuccess = (status: number): void => {
   }
 };
 
+/** Says why something could not be read, without quoting Garmin's answer: it can hold health data. */
+export const reasonFor = (error: unknown): string => {
+  if (error instanceof GarminStatusError) {
+    return `HTTP ${error.status}`;
+  }
+
+  return error instanceof GarminSilenceError ? 'no answer' : 'unexpected answer';
+};
+
 /** Reads a path from Garmin. Null means Garmin has no data for it. */
 export type ReadGarmin = (path: string) => Promise<unknown>;
 
+export type GarminConnection = {
+  read: ReadGarmin;
+  /** The file the watch recorded, as a zip. Null when there is none. */
+  downloadActivity: (activityId: number) => Promise<ArrayBuffer | null>;
+};
+
 /** Exchanges the key for a token that lives only in memory, for this one sync. */
-export const connectToGarmin = async (request: SendRequest, key: string): Promise<ReadGarmin> => {
+export const connectToGarmin = async (
+  request: SendRequest,
+  key: string,
+): Promise<GarminConnection> => {
   const send: SendRequest = async (details) => {
     try {
       return await request(details);
@@ -65,24 +83,35 @@ export const connectToGarmin = async (request: SendRequest, key: string): Promis
     throw new GarminKeyError();
   }
 
-  const read = async (path: string, token: string): Promise<unknown> => {
-    const { status, text } = await send({
-      method: 'GET',
-      url: `${BASE_URL}${path}`,
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-    });
-
-    if (status === 404) {
-      return null;
-    }
-
-    assertSuccess(status);
-
-    return text === '' ? null : JSON.parse(text);
-  };
-
   assertSuccess(login.status);
   const token = login.text.trim();
 
-  return (path) => read(path, token);
+  const get = async (path: string, accept: string): ReturnType<SendRequest> => {
+    const response = await send({
+      method: 'GET',
+      url: `${BASE_URL}${path}`,
+      headers: { Accept: accept, Authorization: `Bearer ${token}` },
+    });
+
+    if (response.status !== 404) {
+      assertSuccess(response.status);
+    }
+
+    return response;
+  };
+
+  return {
+    read: async (path) => {
+      const { status, text } = await get(path, 'application/json');
+
+      const answer: unknown = status === 404 || text === '' ? null : JSON.parse(text);
+
+      return answer;
+    },
+    downloadActivity: async (activityId) => {
+      const { status, bytes } = await get(`/download-service/files/activity/${activityId}`, '*/*');
+
+      return status === 404 || bytes.byteLength === 0 ? null : bytes;
+    },
+  };
 };

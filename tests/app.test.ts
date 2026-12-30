@@ -143,6 +143,8 @@ describe('Sync now', () => {
         runningVo2Max: 45.2,
         weightKg: 70.5,
         hydrationMl: 2000,
+        fitnessAge: 30,
+        achievableFitnessAge: 28,
         activities: [
           {
             id: 1,
@@ -153,13 +155,63 @@ describe('Sync now', () => {
             distanceKm: 5.01,
             averageHeartRate: 150,
             calories: 400,
+            minutesInZones: [5, 15, 10, 0, 0],
+            workouts: ['Easy run'],
           },
         ],
       },
       // Zero steps is a value. Stress of −1 means the watch had no reading.
-      '2026-12-30': { steps: 0, activities: [] },
+      // Garmin gives only the heart rate zones that apply today.
+      '2026-12-30': {
+        steps: 0,
+        zone1Start: 100,
+        zone2Start: 120,
+        zone3Start: 140,
+        activities: [],
+      },
     });
     expect(world.notices).toEqual(['Your Garmin data is up to date.']);
+  });
+
+  it('brings in sensitive data only when it is on', async () => {
+    const zip = 'Wristlog/raw/activities/2026/1.zip';
+    const { plugin, page } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(world.requests.some(({ url }) => /food|menstrual|download/.test(url))).toBe(false);
+
+    await page.change('Food logs', true);
+    await page.change('Menstrual cycle', true);
+    await page.change('Original activity files', true);
+    await plugin.run('Sync now');
+
+    expect(daily()).toMatchObject({
+      '2026-12-29': {
+        caloriesEaten: 2100,
+        proteinGrams: 90,
+        carbohydrateGrams: 250,
+        fatGrams: 70,
+        cycleDay: 5,
+        cyclePhase: 2,
+      },
+    });
+    // Nothing was logged on this day, so Garmin's zeros are not values.
+    expect(daily()).not.toHaveProperty(['2026-12-30', 'caloriesEaten']);
+    expect(world.files.get(zip)).toContain('made-up zip');
+
+    world.requests.length = 0;
+    await plugin.run('Sync now');
+    expect(world.requests.some(({ url }) => url.includes('download'))).toBe(false);
+  });
+
+  it('notes an original file that could not be read', async () => {
+    world.garmin = fakeGarmin({ 'files/activity': { status: 500, text: '' } });
+    const { plugin } = await startWithKey({ metrics: { originalFiles: true } });
+    await plugin.run('Sync now');
+
+    expect(JSON.parse(world.files.get(RAW) ?? '')).toHaveProperty('failed', [
+      'original activity file (HTTP 500)',
+    ]);
   });
 
   it('asks for a key first', async () => {
@@ -436,13 +488,9 @@ describe('filling missing days', () => {
   });
 
   it('keeps what it has when Garmin limits requests, then continues after an hour', async () => {
-    let answersLeft = 15;
     const answer = fakeGarmin();
-    world.garmin = (request) => {
-      answersLeft -= 1;
-
-      return answersLeft < 0 ? { status: 429, text: '' } : answer(request);
-    };
+    world.garmin = (request) =>
+      request.url.includes('2026-11-29') ? { status: 429, text: '' } : answer(request);
     const { plugin } = await startWithKey({ howFarBack: '90', syncIntervalHours: 0 });
     plugin.layoutReady();
     await plugin.run('Sync now');

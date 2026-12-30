@@ -59,11 +59,26 @@ const ANSWERS: Record<string, unknown> = {
       distance: 5012.3,
       averageHR: 150,
       calories: 400,
+      hrTimeInZone_1: 300,
+      hrTimeInZone_2: 900,
+      hrTimeInZone_3: 600,
       startLatitude: 12.34,
       startLongitude: 56.78,
       locationName: 'Sample Town',
     },
   ],
+  'activity/1/workouts': [{ index: 0, workoutName: 'Easy run' }],
+  'files/activity/1': 'made-up zip',
+  'fitnessage/v2/2026-12-29': [{ fitnessAge: 30.04, achievableFitnessAge: 28 }],
+  'heartRateZones/v2': [
+    { sport: 'RUNNING', zone1Floor: 1 },
+    { sport: 'DEFAULT', zone1Floor: 100, zone2Floor: 120, zone3Floor: 140 },
+  ],
+  'food/logs/2026-12-29': {
+    dailyNutritionContent: { calories: 2100, protein: 90, carbs: 250, fat: 70 },
+  },
+  'food/logs/2026-12-30': { dailyNutritionContent: { calories: 0, protein: 0, carbs: 0, fat: 0 } },
+  'menstrualcycle/dayview/2026-12-29': { daySummary: { dayInCycle: 5, currentPhase: 2 } },
 };
 
 type Garmin = typeof world.garmin;

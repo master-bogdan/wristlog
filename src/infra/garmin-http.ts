@@ -15,12 +15,13 @@ export const sendRequest: SendRequest = async ({ method, url, headers }) => {
   });
 
   try {
-    const { status, text } = await Promise.race([
-      requestUrl({ method, url, headers, throw: false }),
-      timeout,
-    ]);
+    const {
+      status,
+      text,
+      arrayBuffer: bytes,
+    } = await Promise.race([requestUrl({ method, url, headers, throw: false }), timeout]);
 
-    return { status, text };
+    return { status, text, bytes };
   } finally {
     window.clearTimeout(timer);
   }

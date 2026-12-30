@@ -30,8 +30,11 @@ export const createVaultFiles = (adapter: DataAdapter): FileStore => {
     write: async (path, content) => {
       const file = normalizePath(path);
       await makeFolder(file.slice(0, Math.max(file.lastIndexOf('/'), 0)));
-      await adapter.write(file, content);
+      await (typeof content === 'string'
+        ? adapter.write(file, content)
+        : adapter.writeBinary(file, content));
     },
+    exists: (path) => adapter.exists(normalizePath(path)),
     list: (folder) => list(normalizePath(folder)),
   };
 };

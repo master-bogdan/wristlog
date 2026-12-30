@@ -17,9 +17,13 @@ const rawDaySchema = z.object({
 
 export type RawDay = z.infer<typeof rawDaySchema>;
 
+type ActivityFile = { day: CalendarDay; activityId: number };
+
 export type RawDataRepository = {
   read: (day: CalendarDay) => Promise<RawDay | null>;
   write: (rawDay: RawDay) => Promise<void>;
+  hasActivityFile: (file: ActivityFile) => Promise<boolean>;
+  writeActivityFile: (file: ActivityFile, bytes: ArrayBuffer) => Promise<void>;
   /** Every saved day, oldest first. */
   days: () => Promise<CalendarDay[]>;
 };
@@ -29,6 +33,8 @@ export const createRawDataRepository = (
   dataFolder: () => string,
 ): RawDataRepository => {
   const pathOf = (day: CalendarDay): string => `${dataFolder()}/raw/${day.slice(0, 4)}/${day}.json`;
+  const activityPathOf = ({ day, activityId }: ActivityFile): string =>
+    `${dataFolder()}/raw/activities/${day.slice(0, 4)}/${activityId}.zip`;
 
   return {
     read: async (day) => {
@@ -46,6 +52,8 @@ export const createRawDataRepository = (
       }
     },
     write: (rawDay) => files.write(pathOf(rawDay.day), `${JSON.stringify(rawDay, null, 2)}\n`),
+    hasActivityFile: (file) => files.exists(activityPathOf(file)),
+    writeActivityFile: (file, bytes) => files.write(activityPathOf(file), bytes),
     days: async () => {
       const paths = await files.list(`${dataFolder()}/raw`);
 
