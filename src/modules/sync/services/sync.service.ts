@@ -32,7 +32,7 @@ export type Sync = {
   /**
    * Imports recent days again, then fills every missing day, newest first. Each part is saved
    * before the next one starts, so a later sync continues where this one stopped. Returns the
-   * names of data that could not be read.
+   * data that could not be read and why.
    */
   syncDays: (input: SyncInput) => Promise<string[]>;
   /** Builds every daily file again from the raw files, without contacting Garmin. */
@@ -71,13 +71,13 @@ export const createSync = ({
 
       const importDays = async (range: DayRange): Promise<void> => {
         const chosen = metrics();
-        const { days, failed } = await fetchDays({ read, metrics: chosen, range });
+        const days = await fetchDays({ read, metrics: chosen, range });
 
         if (signal.aborted) {
           return;
         }
 
-        for (const [day, responses] of days) {
+        for (const [day, { responses, failed }] of days) {
           const saved = await rawData.read(day);
           // Keeps what was imported earlier for a metric that is now off.
           await rawData.write({
@@ -86,12 +86,12 @@ export const createSync = ({
             importedOn: today,
             metrics: [...new Set([...(saved?.metrics ?? []), ...chosen])],
             responses: { ...saved?.responses, ...responses },
-            failed: failed.map(({ id }) => id),
+            failed,
           });
+          failed.forEach((problem) => problems.add(problem));
         }
 
         await buildMonths(new Set([...days.keys()].map((day) => day.slice(0, 7))));
-        failed.forEach(({ name }) => problems.add(name));
       };
 
       await importDays({ from: addDays(today, 1 - REFRESHED_DAYS), to: today });
