@@ -21,20 +21,35 @@ export type Dataset = {
 };
 
 // "Loose" objects keep every field Garmin sends, not only the ones named here.
-const byCalendarDate = z.array(z.looseObject({ calendarDate: z.string() }));
+const byCalendarDate = z.array(z.looseObject({ calendarDate: z.nullish(z.string()) }));
 const summaries = z.object({ data: byCalendarDate });
 const hrvDays = z.object({ hrvSummaries: byCalendarDate });
 const weightDays = z.object({
-  dailyWeightSummaries: z.array(z.looseObject({ summaryDate: z.string() })),
+  dailyWeightSummaries: z.array(z.looseObject({ summaryDate: z.nullish(z.string()) })),
 });
-const sportEstimate = z.nullish(z.looseObject({ calendarDate: z.string() }));
+const sportEstimate = z.nullish(z.looseObject({ calendarDate: z.nullish(z.string()) }));
 const vo2MaxDays = z.array(z.looseObject({ generic: sportEstimate, cycling: sportEstimate }));
-const activities = z.array(z.looseObject({ startTimeLocal: z.string() }));
+const activities = z.array(z.looseObject({ startTimeLocal: z.nullish(z.string()) }));
 
 const ACTIVITIES_PER_PAGE = 100;
 
-const withDay = (items: z.infer<typeof byCalendarDate>): DatedItem[] =>
-  items.map((item) => ({ day: item.calendarDate, item }));
+/** Skips an item without a date, such as a night without data. If none has one, that's an error. */
+const dated = <Item extends object>(
+  items: Item[],
+  dayOf: (item: Item) => string | null | undefined,
+): DatedItem[] => {
+  const found = items.flatMap((item) => {
+    const day = dayOf(item);
+
+    return day ? [{ day, item }] : [];
+  });
+
+  if (items.length > 0 && found.length === 0) {
+    throw new Error('No item has a date.');
+  }
+
+  return found;
+};
 
 export const DATASETS: readonly Dataset[] = [
   {
@@ -52,7 +67,7 @@ export const DATASETS: readonly Dataset[] = [
     ],
     path: ({ from, to }) =>
       `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`,
-    split: (response) => withDay(summaries.parse(response).data),
+    split: (response) => dated(summaries.parse(response).data, (item) => item.calendarDate),
   },
   {
     id: 'sleep',
@@ -60,21 +75,21 @@ export const DATASETS: readonly Dataset[] = [
     metrics: ['sleep', 'sleepNeed', 'heartRate', 'bloodOxygen', 'respiration'],
     path: ({ from, to }) =>
       `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${to}`,
-    split: (response) => withDay(byCalendarDate.parse(response)),
+    split: (response) => dated(byCalendarDate.parse(response), (item) => item.calendarDate),
   },
   {
     id: 'hrv',
     name: 'heart rate variability',
     metrics: ['hrv'],
     path: ({ from, to }) => `/hrv-service/hrv/daily/${from}/${to}`,
-    split: (response) => withDay(hrvDays.parse(response).hrvSummaries),
+    split: (response) => dated(hrvDays.parse(response).hrvSummaries, (item) => item.calendarDate),
   },
   {
     id: 'hydration',
     name: 'hydration',
     metrics: ['hydration'],
     path: ({ from, to }) => `/usersummary-service/stats/hydration/daily/${from}/${to}`,
-    split: (response) => withDay(byCalendarDate.parse(response)),
+    split: (response) => dated(byCalendarDate.parse(response), (item) => item.calendarDate),
   },
   {
     id: 'weight',
@@ -82,9 +97,7 @@ export const DATASETS: readonly Dataset[] = [
     metrics: ['weight'],
     path: ({ from, to }) => `/weight-service/weight/range/${from}/${to}`,
     split: (response) =>
-      weightDays
-        .parse(response)
-        .dailyWeightSummaries.map((item) => ({ day: item.summaryDate, item })),
+      dated(weightDays.parse(response).dailyWeightSummaries, (item) => item.summaryDate),
   },
   {
     id: 'vo2Max',
@@ -92,11 +105,10 @@ export const DATASETS: readonly Dataset[] = [
     metrics: ['vo2Max'],
     path: ({ from, to }) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`,
     split: (response) =>
-      vo2MaxDays.parse(response).flatMap((item) => {
-        const day = item.generic?.calendarDate ?? item.cycling?.calendarDate;
-
-        return day ? [{ day, item }] : [];
-      }),
+      dated(
+        vo2MaxDays.parse(response),
+        ({ generic, cycling }) => generic?.calendarDate ?? cycling?.calendarDate,
+      ),
   },
   {
     id: 'activities',
@@ -107,7 +119,7 @@ export const DATASETS: readonly Dataset[] = [
       `/activitylist-service/activities/search/activities?start=${skip}&limit=${ACTIVITIES_PER_PAGE}&startDate=${from}&endDate=${to}`,
     // The start is written as "2026-12-29 07:30:00", so its first part is the day.
     split: (response) =>
-      activities.parse(response).map((item) => ({ day: item.startTimeLocal.slice(0, 10), item })),
+      dated(activities.parse(response), (item) => item.startTimeLocal?.slice(0, 10)),
   },
 ];
 

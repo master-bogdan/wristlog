@@ -225,14 +225,16 @@ describe('Sync now', () => {
     await plugin.run('Sync now');
 
     expect(daily()).toHaveProperty(['2026-12-29', 'steps'], 9000);
-    expect(world.notices).toEqual(['Wristlog: Garmin data that could not be read: sleep, weight.']);
+    expect(world.notices).toEqual([
+      'Wristlog: Garmin data that could not be read: sleep (HTTP 500), weight (unexpected answer).',
+    ]);
   });
 
   it('notes in the raw file what could not be read, until it can', async () => {
     world.garmin = fakeGarmin({ dailySleep: { status: 500, text: 'broken' } });
     const { plugin } = await startWithKey();
     await plugin.run('Sync now');
-    expect(JSON.parse(world.files.get(RAW) ?? '')).toHaveProperty('failed', ['sleep']);
+    expect(JSON.parse(world.files.get(RAW) ?? '')).toHaveProperty('failed', ['sleep (HTTP 500)']);
 
     world.garmin = fakeGarmin();
     await plugin.run('Sync now');

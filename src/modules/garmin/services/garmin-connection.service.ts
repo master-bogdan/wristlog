@@ -15,13 +15,30 @@ export class GarminLimitError extends Error {
   }
 }
 
+/** Garmin answered with an error. */
+export class GarminStatusError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`Garmin answered with an error (HTTP ${status}).`);
+    this.status = status;
+  }
+}
+
+/** Nothing came back: no connection, or no answer in time. */
+export class GarminSilenceError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Garmin did not answer. Check your internet connection.', options);
+  }
+}
+
 const assertSuccess = (status: number): void => {
   if (status === 429) {
     throw new GarminLimitError();
   }
 
   if (status < 200 || status >= 300) {
-    throw new Error(`Garmin answered with an error (HTTP ${status}).`);
+    throw new GarminStatusError(status);
   }
 };
 
@@ -29,7 +46,15 @@ const assertSuccess = (status: number): void => {
 export type ReadGarmin = (path: string) => Promise<unknown>;
 
 /** Exchanges the key for a token that lives only in memory, for this one sync. */
-export const connectToGarmin = async (send: SendRequest, key: string): Promise<ReadGarmin> => {
+export const connectToGarmin = async (request: SendRequest, key: string): Promise<ReadGarmin> => {
+  const send: SendRequest = async (details) => {
+    try {
+      return await request(details);
+    } catch (cause) {
+      throw new GarminSilenceError({ cause });
+    }
+  };
+
   const login = await send({
     method: 'POST',
     url: `${BASE_URL}${TOKEN_PATH}`,

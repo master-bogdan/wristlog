@@ -54,7 +54,7 @@ Each metric has its own on/off switch.
 
 - **Expired or rejected key** — syncing pauses, one message appears and dashboards keep working on saved data. Syncing continues when the key is replaced in the settings.
 - **Garmin limits requests** — Wristlog keeps what it has and continues after an hour, even when automatic sync is off.
-- **One kind of data can't be read** — the rest is imported. For older days, Wristlog asks again once a day.
+- **One kind of data can't be read** — the rest is imported. Only the days Garmin fails on go without it, and the reason is shown. For older days, Wristlog asks again once a day.
 - **Missing values** — shown as gaps, never as zero.
 
 ## Security and privacy

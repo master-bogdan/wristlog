@@ -51,7 +51,7 @@ _(made-up values)_
 - `importedOn` is the day it was last read from Garmin.
 - `metrics` lists the metrics that were on when the day was imported.
 - `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
-- `failed` lists the datasets that could not be read in the last import of that day.
+- `failed` lists what the last import of that day could not read and why, such as `sleep (HTTP 500)`.
 - One answer can hold several metrics, so a raw file may include a metric that is off.
 
 To build the daily files again, run **Wristlog: Rebuild daily files from saved data**.
