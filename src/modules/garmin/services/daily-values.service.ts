@@ -54,6 +54,12 @@ export const toDailyValues = (
     }
   }
 
+  const hrvStatus = metrics.includes('hrv') ? textAt(responses.hrv, 'status') : undefined;
+
+  if (hrvStatus !== undefined) {
+    values.hrvStatus = hrvStatus;
+  }
+
   const { activities } = responses;
 
   if (metrics.includes('activities') && Array.isArray(activities)) {

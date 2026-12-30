@@ -16,8 +16,8 @@ Each metric has its own on/off switch.
 
 | Group            | Metrics                                                                                         | At first |
 | ---------------- | ----------------------------------------------------------------------------------------------- | -------- |
-| Recovery         | Sleep, HRV, heart rate, stress, Body Battery, blood oxygen                                      | On       |
-| Activity         | Steps, activities, workouts                                                                     | On       |
+| Recovery         | Sleep, sleep need, HRV, heart rate, stress, Body Battery, blood oxygen, respiration             | On       |
+| Activity         | Steps, floors, calories, intensity minutes, activities, workouts                                | On       |
 | Fitness and body | VO2 max, heart rate zones, fitness age, weight, hydration                                       | On       |
 | Sensitive        | Activity location, food logs, menstrual cycle, original activity files (can contain GPS tracks) | Off      |
 

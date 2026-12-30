@@ -53,12 +53,13 @@ export const createSync = ({ connect, metrics, rawData, dailyValues }: SyncDepen
           day,
           metrics: [...new Set([...(saved?.metrics ?? []), ...chosen])],
           responses: { ...saved?.responses, ...responses },
+          failed: failed.map(({ id }) => id),
         });
       }
 
       await buildMonths(new Set([...days.keys()].map((day) => day.slice(0, 7))));
 
-      return failed;
+      return failed.map(({ name }) => name);
     },
     rebuildDailyFiles: async () =>
       buildMonths(new Set((await rawData.days()).map((day) => day.slice(0, 7)))),

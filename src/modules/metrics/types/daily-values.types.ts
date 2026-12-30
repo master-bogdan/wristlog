@@ -10,4 +10,4 @@ export type Activity = {
 };
 
 /** The clean values of one calendar day, by name. A missing value is left out, never zero. */
-export type DailyValues = { [name: string]: number | Activity[] };
+export type DailyValues = { [name: string]: number | string | Activity[] };

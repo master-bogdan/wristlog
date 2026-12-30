@@ -58,7 +58,8 @@ export class WristlogSettingTab extends PluginSettingTab {
         name: 'Data folder',
         desc: 'The folder in your vault where imported data is saved.',
         control: {
-          type: 'folder',
+          // Not "folder": in testing it refused a wrong folder without showing why.
+          type: 'text',
           key: 'dataFolder',
           validate: (folder) =>
             isVaultFolder(folder) ? undefined : 'Choose a folder inside your vault.',

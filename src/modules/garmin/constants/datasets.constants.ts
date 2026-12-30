@@ -35,7 +35,16 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: 'dailySummary',
     name: 'daily summary',
-    metrics: ['heartRate', 'stress', 'bodyBattery', 'steps'],
+    metrics: [
+      'heartRate',
+      'stress',
+      'bodyBattery',
+      'respiration',
+      'steps',
+      'floors',
+      'calories',
+      'intensityMinutes',
+    ],
     path: ({ from, to }) =>
       `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`,
     split: (response) => withDay(summaries.parse(response).data),
@@ -43,7 +52,7 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: 'sleep',
     name: 'sleep',
-    metrics: ['sleep', 'heartRate', 'bloodOxygen'],
+    metrics: ['sleep', 'sleepNeed', 'heartRate', 'bloodOxygen', 'respiration'],
     path: ({ from, to }) =>
       `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${to}`,
     split: (response) => withDay(byCalendarDate.parse(response)),

@@ -2,13 +2,13 @@ import { type CalendarDay, type DayRange, daysIn } from '#common';
 import type { MetricId } from '#modules/metrics';
 
 import { DATASETS, LOCATION_FIELDS } from '../constants/datasets.constants.ts';
-import type { RawResponses } from '../types/raw-responses.types.ts';
+import type { DatasetId, RawResponses } from '../types/raw-responses.types.ts';
 import { GarminLimitError, type ReadGarmin } from './garmin-connection.service.ts';
 
 export type FetchedDays = {
   days: Map<CalendarDay, RawResponses>;
-  /** Names of datasets that could not be read. The others are still usable. */
-  failed: string[];
+  /** Datasets that could not be read. The others are still usable. */
+  failed: { id: DatasetId; name: string }[];
 };
 
 type FetchDaysInput = { read: ReadGarmin; metrics: readonly MetricId[]; range: DayRange };
@@ -18,7 +18,7 @@ const withoutLocation = (activity: object): object =>
 
 export const fetchDays = async ({ read, metrics, range }: FetchDaysInput): Promise<FetchedDays> => {
   const days = new Map<CalendarDay, RawResponses>(daysIn(range).map((day) => [day, {}]));
-  const failed: string[] = [];
+  const failed: FetchedDays['failed'] = [];
   const isNeeded = (neededBy: readonly MetricId[]): boolean =>
     neededBy.some((metric) => metrics.includes(metric));
 
@@ -45,7 +45,7 @@ export const fetchDays = async ({ read, metrics, range }: FetchDaysInput): Promi
         throw error;
       }
 
-      failed.push(dataset.name);
+      failed.push({ id: dataset.id, name: dataset.name });
     }
   }
 

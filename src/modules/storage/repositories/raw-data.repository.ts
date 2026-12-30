@@ -9,6 +9,8 @@ const rawDaySchema = z.object({
   metrics: z.array(z.string()),
   /** What Garmin returned, by dataset. */
   responses: z.record(z.string(), z.unknown()),
+  /** Datasets Garmin could not deliver in the last import of this day. Older files lack this. */
+  failed: z.optional(z.array(z.string())),
 });
 
 type RawDay = z.infer<typeof rawDaySchema>;
