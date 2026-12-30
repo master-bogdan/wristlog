@@ -110,8 +110,12 @@ describe('Sync now', () => {
         sleepScore: 80,
         sleepMinutes: 450,
         deepSleepMinutes: 90,
+        sleepNeedMinutes: 480,
         overnightHrv: 60,
         weeklyHrv: 58,
+        hrvStatus: 'BALANCED',
+        lowestBalancedHrv: 50,
+        highestBalancedHrv: 70,
         restingHeartRate: 50,
         overnightHeartRate: 52,
         lowestHeartRate: 45,
@@ -120,7 +124,18 @@ describe('Sync now', () => {
         highestBodyBattery: 90,
         lowestBodyBattery: 20,
         bloodOxygen: 95,
+        respiration: 14,
+        lowestRespiration: 10,
+        highestRespiration: 20,
+        overnightRespiration: 13,
         steps: 9000,
+        floorsClimbed: 12,
+        floorsDescended: 10,
+        totalCalories: 2400,
+        activeCalories: 600,
+        restingCalories: 1800,
+        moderateIntensityMinutes: 20,
+        vigorousIntensityMinutes: 15,
         runningVo2Max: 45.2,
         weightKg: 70.5,
         hydrationMl: 2000,
@@ -207,6 +222,17 @@ describe('Sync now', () => {
 
     expect(daily()).toHaveProperty(['2026-12-29', 'steps'], 9000);
     expect(world.notices).toEqual(['Wristlog: Garmin data that could not be read: sleep, weight.']);
+  });
+
+  it('notes in the raw file what could not be read, until it can', async () => {
+    world.garmin = fakeGarmin({ dailySleep: { status: 500, text: 'broken' } });
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    expect(JSON.parse(world.files.get(RAW) ?? '')).toHaveProperty('failed', ['sleep']);
+
+    world.garmin = fakeGarmin();
+    await plugin.run('Sync now');
+    expect(JSON.parse(world.files.get(RAW) ?? '')).toHaveProperty('failed', []);
   });
 
   it('stops when Garmin limits requests', async () => {

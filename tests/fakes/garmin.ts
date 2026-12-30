@@ -6,7 +6,14 @@ const ANSWERS: Record<string, unknown> = {
     data: [
       {
         calendarDate: '2026-12-29',
-        movement: { steps: { value: 9000 } },
+        movement: {
+          steps: { value: 9000 },
+          floorsAscended: { value: 12 },
+          floorsDescended: { value: 10 },
+        },
+        calories: { burnedTotal: 2400, burnedActive: 600, burnedResting: 1800 },
+        intensityMinutes: { moderate: 20, vigorous: 15 },
+        respiration: { avgValue: 14, minValue: 10, maxValue: 20 },
         heartRate: { restingValue: 50, minValue: 45, maxValue: 140 },
         stress: { avgLevel: 30 },
         bodyBattery: { minValue: 20, maxValue: 90 },
@@ -21,10 +28,22 @@ const ANSWERS: Record<string, unknown> = {
       deepSleepSeconds: 5400,
       avgHeartRate: 52,
       averageSpO2Value: 95,
+      averageRespirationValue: 13,
+      sleepNeed: { actual: 480 },
       sleepScores: { overall: { value: 80 } },
     },
   ],
-  'hrv/daily': { hrvSummaries: [{ calendarDate: '2026-12-29', lastNightAvg: 60, weeklyAvg: 58 }] },
+  'hrv/daily': {
+    hrvSummaries: [
+      {
+        calendarDate: '2026-12-29',
+        lastNightAvg: 60,
+        weeklyAvg: 58,
+        status: 'BALANCED',
+        baseline: { balancedLow: 50, balancedUpper: 70 },
+      },
+    ],
+  },
   'hydration/daily': [{ calendarDate: '2026-12-29', valueInML: 2000 }],
   'weight/range': {
     dailyWeightSummaries: [{ summaryDate: '2026-12-29', latestWeight: { weight: 70_500 } }],

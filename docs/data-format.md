@@ -25,19 +25,24 @@ _(made-up values)_
 - A value that Garmin doesn't have is left out. It is never written as zero.
 - A day is the one Garmin assigns. A night belongs to the day you wake up.
 
-| Metric                 | Values                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| Sleep                  | `sleepScore`, `sleepMinutes`, `deepSleepMinutes`, `lightSleepMinutes`, `remSleepMinutes`, `awakeMinutes` |
-| Heart rate variability | `overnightHrv`, `weeklyHrv` (average of the last 7 days), both in milliseconds                           |
-| Heart rate             | `restingHeartRate`, `overnightHeartRate` (average during sleep), `lowestHeartRate`, `highestHeartRate`   |
-| Stress                 | `stress` (average of the day, 0–100)                                                                     |
-| Body Battery           | `highestBodyBattery`, `lowestBodyBattery`                                                                |
-| Blood oxygen           | `bloodOxygen` (average during sleep), `lowestBloodOxygen`, in percent                                    |
-| Steps                  | `steps`                                                                                                  |
-| VO2 max                | `runningVo2Max`, `cyclingVo2Max`, only on days Garmin updates them                                       |
-| Weight                 | `weightKg`                                                                                               |
-| Hydration              | `hydrationMl`                                                                                            |
-| Activities             | `activities`: `id`, `type`, `name`, `start`, `minutes`, `distanceKm`, `averageHeartRate`, `calories`     |
+| Metric                 | Values                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sleep                  | `sleepScore`, `sleepMinutes`, `deepSleepMinutes`, `lightSleepMinutes`, `remSleepMinutes`, `awakeMinutes`                                                                                      |
+| Sleep need             | `sleepNeedMinutes`                                                                                                                                                                            |
+| Heart rate variability | `overnightHrv`, `weeklyHrv` (average of the last 7 days), `lowestBalancedHrv` and `highestBalancedHrv` (your normal range), all in milliseconds, and `hrvStatus`, such as `BALANCED` or `LOW` |
+| Heart rate             | `restingHeartRate`, `overnightHeartRate` (average during sleep), `lowestHeartRate`, `highestHeartRate`                                                                                        |
+| Stress                 | `stress` (average of the day, 0–100)                                                                                                                                                          |
+| Body Battery           | `highestBodyBattery`, `lowestBodyBattery`                                                                                                                                                     |
+| Blood oxygen           | `bloodOxygen` (average during sleep), `lowestBloodOxygen`, in percent                                                                                                                         |
+| Respiration            | `respiration` (average of the day), `lowestRespiration`, `highestRespiration`, `overnightRespiration`, in breaths per minute                                                                  |
+| Steps                  | `steps`                                                                                                                                                                                       |
+| Floors                 | `floorsClimbed`, `floorsDescended`                                                                                                                                                            |
+| Calories               | `totalCalories`, `activeCalories`, `restingCalories`                                                                                                                                          |
+| Intensity minutes      | `moderateIntensityMinutes`, `vigorousIntensityMinutes`                                                                                                                                        |
+| VO2 max                | `runningVo2Max`, `cyclingVo2Max`, only on days Garmin updates them                                                                                                                            |
+| Weight                 | `weightKg`                                                                                                                                                                                    |
+| Hydration              | `hydrationMl`                                                                                                                                                                                 |
+| Activities             | `activities`: `id`, `type`, `name`, `start`, `minutes`, `distanceKm`, `averageHeartRate`, `calories`                                                                                          |
 
 ## Raw files
 
@@ -45,6 +50,7 @@ _(made-up values)_
 
 - `metrics` lists the metrics that were on when the day was imported.
 - `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
+- `failed` lists the datasets that could not be read in the last import of that day.
 - One answer can hold several metrics, so a raw file may include a metric that is off.
 
 To build the daily files again, run **Wristlog: Rebuild daily files from saved data**.
