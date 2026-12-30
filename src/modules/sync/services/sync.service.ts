@@ -1,5 +1,5 @@
 import { addDays, type CalendarDay, type DayRange } from '#common';
-import { fetchDays, type ReadGarmin, toDailyValues } from '#modules/garmin';
+import { activityIds, fetchDays, type GarminConnection, toDailyValues } from '#modules/garmin';
 import type { DailyValues, MetricId } from '#modules/metrics';
 import type { DailyValuesRepository, RawDataRepository } from '#modules/storage';
 
@@ -10,9 +10,10 @@ import {
   REFRESHED_DAYS,
 } from '../constants/sync.constants.ts';
 import { hasData, isComplete } from './day-status.service.ts';
+import { saveOriginalFiles } from './original-files.service.ts';
 
 export type SyncDependencies = {
-  connect: () => Promise<ReadGarmin>;
+  connect: () => Promise<GarminConnection>;
   metrics: () => readonly MetricId[];
   /** How many days to keep complete, counted back from today. Infinity means all of them. */
   daysBack: () => number;
@@ -66,12 +67,21 @@ export const createSync = ({
 
   return {
     syncDays: async ({ today, signal, onProgress }) => {
-      const read = await connect();
+      const { read, downloadActivity } = await connect();
       const problems = new Set<string>();
 
       const importDays = async (range: DayRange): Promise<void> => {
         const chosen = metrics();
-        const days = await fetchDays({ read, metrics: chosen, range });
+        const days = await fetchDays({ read, metrics: chosen, range, today });
+
+        if (chosen.includes('originalFiles')) {
+          for (const [day, { responses, failed }] of days) {
+            const ids = signal.aborted ? [] : activityIds(responses);
+            failed.push(
+              ...(await saveOriginalFiles({ downloadActivity, rawData, day, activityIds: ids })),
+            );
+          }
+        }
 
         if (signal.aborted) {
           return;

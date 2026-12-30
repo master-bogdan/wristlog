@@ -10,7 +10,11 @@ type Reading = {
   /** Where Garmin puts it. */
   path: string;
   convert?: (value: number) => number;
+  /** Set when Garmin writes 0 for a day without an entry. */
+  isZeroMissing?: boolean;
 };
+
+const toOneDecimal = (value: number): number => Math.round(value * 10) / 10;
 
 const toMinutes = (seconds: number): number => Math.round(seconds / 60);
 
@@ -190,4 +194,58 @@ export const READINGS: readonly Reading[] = [
     convert: toKilograms,
   },
   { name: 'hydrationMl', metric: 'hydration', dataset: 'hydration', path: 'valueInML' },
+  {
+    name: 'fitnessAge',
+    metric: 'fitnessAge',
+    dataset: 'fitnessAge',
+    path: '0.fitnessAge',
+    convert: toOneDecimal,
+  },
+  {
+    name: 'achievableFitnessAge',
+    metric: 'fitnessAge',
+    dataset: 'fitnessAge',
+    path: '0.achievableFitnessAge',
+    convert: toOneDecimal,
+  },
+  {
+    name: 'caloriesEaten',
+    metric: 'foodLogs',
+    dataset: 'foodLogs',
+    path: 'dailyNutritionContent.calories',
+    isZeroMissing: true,
+  },
+  {
+    name: 'proteinGrams',
+    metric: 'foodLogs',
+    dataset: 'foodLogs',
+    path: 'dailyNutritionContent.protein',
+    isZeroMissing: true,
+  },
+  {
+    name: 'carbohydrateGrams',
+    metric: 'foodLogs',
+    dataset: 'foodLogs',
+    path: 'dailyNutritionContent.carbs',
+    isZeroMissing: true,
+  },
+  {
+    name: 'fatGrams',
+    metric: 'foodLogs',
+    dataset: 'foodLogs',
+    path: 'dailyNutritionContent.fat',
+    isZeroMissing: true,
+  },
+  {
+    name: 'cycleDay',
+    metric: 'menstrualCycle',
+    dataset: 'menstrualCycle',
+    path: 'daySummary.dayInCycle',
+  },
+  {
+    name: 'cyclePhase',
+    metric: 'menstrualCycle',
+    dataset: 'menstrualCycle',
+    path: 'daySummary.currentPhase',
+  },
 ];

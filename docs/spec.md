@@ -14,12 +14,12 @@ Wristlog is a free, open-source Obsidian desktop plugin. It brings a person's ow
 
 Each metric has its own on/off switch.
 
-| Group            | Metrics                                                                                         | At first |
-| ---------------- | ----------------------------------------------------------------------------------------------- | -------- |
-| Recovery         | Sleep, sleep need, HRV, heart rate, stress, Body Battery, blood oxygen, respiration             | On       |
-| Activity         | Steps, floors, calories, intensity minutes, activities, workouts                                | On       |
-| Fitness and body | VO2 max, heart rate zones, fitness age, weight, hydration                                       | On       |
-| Sensitive        | Activity location, food logs, menstrual cycle, original activity files (can contain GPS tracks) | Off      |
+| Group            | Metrics                                                                                             | At first |
+| ---------------- | --------------------------------------------------------------------------------------------------- | -------- |
+| Recovery         | Sleep, sleep need, HRV, heart rate, stress, Body Battery, blood oxygen, respiration                 | On       |
+| Activity         | Steps, floors, calories, intensity minutes, activities, workouts                                    | On       |
+| Fitness and body | VO2 max, heart rate zones, fitness age, weight, hydration                                           | On       |
+| Sensitive        | Activity location, food logs, menstrual cycle, original activity files (can contain the full route) | Off      |
 
 - Turning a metric on brings in its past at the next sync, as far back as the person chose.
 - Turning a metric off stops importing it. Existing data stays until the person deletes it.
@@ -37,7 +37,7 @@ Each metric has its own on/off switch.
 ### Store data
 
 - `raw/2026/2026-12-29.json` holds everything Garmin returned for that day. Only activity location is left out, unless it is switched on.
-- `raw/activities/2026/` will hold one file per activity once workouts and original activity files are added.
+- `raw/activities/2026/` holds the original file of each activity, if that metric is on.
 - `daily/2026-12.json` holds the clean daily values for the month.
 - A command rebuilds the daily files from the raw files without contacting Garmin.
 - The README documents the file format.
