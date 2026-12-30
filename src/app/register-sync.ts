@@ -8,7 +8,13 @@ import { isSyncDue, type Sync } from '#modules/sync';
 const CHECK_EVERY_MS = 5 * 60_000;
 const WAIT_AFTER_LIMIT_MS = 60 * 60_000;
 
-type RegisterSyncInput = { sync: Sync; settings: SettingsStore; readKey: () => string | null };
+type RegisterSyncInput = {
+  sync: Sync;
+  settings: SettingsStore;
+  readKey: () => string | null;
+  /** Called after every job, because files may have changed even when it failed. */
+  onFinished: () => void;
+};
 
 /**
  * Adds the commands and the automatic sync, and tells the person when something goes wrong.
@@ -16,7 +22,7 @@ type RegisterSyncInput = { sync: Sync; settings: SettingsStore; readKey: () => s
  */
 export const registerSync = (
   plugin: Plugin,
-  { sync, settings, readKey }: RegisterSyncInput,
+  { sync, settings, readKey, onFinished }: RegisterSyncInput,
 ): (() => Promise<void>) => {
   const unload = new AbortController();
   let isBusy = false;
@@ -88,6 +94,7 @@ export const registerSync = (
       text: error instanceof Error ? error.message : 'Something went wrong.',
     }));
     isBusy = false;
+    onFinished();
 
     // An automatic sync shows the same problem once, not every few hours.
     const isNews = isManual || problem?.text !== lastProblem;

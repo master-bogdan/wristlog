@@ -7,6 +7,7 @@ import { createSettingsStore, WristlogSettingTab } from '#modules/settings';
 import { createDailyValuesRepository, createRawDataRepository } from '#modules/storage';
 import { createSync } from '#modules/sync';
 
+import { registerDashboards } from './register-dashboards.ts';
 import { registerSync } from './register-sync.ts';
 
 /**
@@ -15,9 +16,14 @@ import { registerSync } from './register-sync.ts';
  */
 export const startApp = async (plugin: Plugin): Promise<void> => {
   const { vault, secretStorage } = plugin.app;
+  const listeners = new Set<() => void>();
+  const announceChange = (): void => listeners.forEach((listener) => listener());
   const settings = await createSettingsStore({
     load: () => plugin.loadData(),
-    save: (values) => plugin.saveData(values),
+    save: async (values) => {
+      await plugin.saveData(values);
+      announceChange();
+    },
   });
   const files = createVaultFiles(vault.adapter);
   const dataFolder = (): string => settings.current().dataFolder;
@@ -27,6 +33,7 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
     return garminKeyName ? secretStorage.getSecret(garminKeyName) : null;
   };
 
+  const dailyValues = createDailyValuesRepository(files, dataFolder);
   const sync = createSync({
     connect: () => connectToGarmin(sendRequest, readKey() ?? ''),
     metrics: () => chosenMetrics(settings.current().metrics),
@@ -36,9 +43,22 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
       return howFarBack === 'everything' ? Infinity : Number(howFarBack);
     },
     rawData: createRawDataRepository(files, dataFolder),
-    dailyValues: createDailyValuesRepository(files, dataFolder),
+    dailyValues,
   });
 
-  const syncNow = registerSync(plugin, { sync, settings, readKey });
+  const syncNow = registerSync(plugin, { sync, settings, readKey, onFinished: announceChange });
   plugin.addSettingTab(new WristlogSettingTab(plugin, { store: settings, syncNow }));
+  registerDashboards(plugin, {
+    readDays: dailyValues.readDays,
+    preferences: () => {
+      const { metrics, units } = settings.current();
+
+      return { metrics: chosenMetrics(metrics), units };
+    },
+    onChange: (listener) => {
+      listeners.add(listener);
+
+      return () => listeners.delete(listener);
+    },
+  });
 };
