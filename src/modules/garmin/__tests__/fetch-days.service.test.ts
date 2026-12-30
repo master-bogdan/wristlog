@@ -71,8 +71,8 @@ describe('when sleep fails', () => {
     });
   });
 
-  it('skips a night without a date', async () => {
-    const result = await readNights((days) => [...nights(days.slice(1)), { calendarDate: null }]);
+  it.each([null, undefined, 20_261_203])('skips a night with the date %j', async (calendarDate) => {
+    const result = await readNights((days) => [...nights(days.slice(1)), { calendarDate }]);
 
     expect(result).toEqual({ failed: [], saved: 27, requests: 1 });
   });
@@ -83,7 +83,7 @@ describe('when sleep fails', () => {
     [
       'an answer that is not JSON',
       new SyntaxError('"secret" is not JSON'),
-      'sleep (unexpected answer)',
+      'sleep (unexpected answer: not JSON)',
     ],
   ])('asks once and gives the reason after %s', async (_name, error, reason) => {
     const { failed, requests } = await readNights(() => {
@@ -98,6 +98,7 @@ describe('when sleep fails', () => {
     const { failed } = await readNights((days) => days.map((date) => ({ date })));
 
     expect(failed).toHaveLength(28);
+    expect(failed[0]).toContain('sleep (unexpected answer: no dates)');
   });
 });
 

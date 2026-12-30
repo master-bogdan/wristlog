@@ -54,6 +54,11 @@ const outerZones = [
 ];
 
 const FULL_ZOD = { name: 'zod', message: "Import 'zod/mini'. The full package adds over 400 KB." };
+const ALL_ZOD_CORE = {
+  object: 'z',
+  property: 'core',
+  message: "It adds over 350 KB. Import what you need from 'zod/v4/core'.",
+};
 const OBSIDIAN = {
   name: 'obsidian',
   message: 'Only main.ts, app, infra and the views in dashboards and settings may use Obsidian.',
@@ -78,6 +83,7 @@ export default defineConfig([
       'import-x/no-cycle': 'error',
       'no-restricted-imports': ['error', { paths: [FULL_ZOD, OBSIDIAN] }],
       'no-restricted-globals': ['error', ...NETWORK_GLOBALS],
+      'no-restricted-properties': ['error', ALL_ZOD_CORE],
     },
   },
   {

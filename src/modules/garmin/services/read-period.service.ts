@@ -2,6 +2,7 @@ import { addDays, type CalendarDay, type DayRange, daysIn } from '#common';
 
 import type { DatedItem, Dataset } from '../constants/datasets.constants.ts';
 import {
+  GarminFormatError,
   GarminLimitError,
   GarminStatusError,
   type ReadGarmin,
@@ -85,7 +86,7 @@ export const readOneByOne = async ({
       const answer = await read(path);
 
       if (typeof answer !== 'object') {
-        throw new TypeError('Not a list or an object.');
+        throw new GarminFormatError('not a list or an object');
       }
 
       if (answer !== null) {

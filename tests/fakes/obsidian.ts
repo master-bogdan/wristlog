@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 /** Stands in for Obsidian in tests. The real package has only types and nothing to run. */
 
 type Control = {
@@ -18,6 +20,8 @@ type Request = { method: string; url: string; headers: Record<string, string> };
 
 /** The outside world a test controls and looks at. */
 export const world = {
+  /** Messages that stay until the person clicks them. */
+  lastingNotices: [] as string[],
   files: new Map<string, string>(),
   secrets: new Map<string, string>(),
   notices: [] as string[],
@@ -33,6 +37,7 @@ export const resetWorld = (): void => {
   world.secrets.clear();
   world.notices.length = 0;
   world.progress.length = 0;
+  world.lastingNotices.length = 0;
   world.isProgressOpen = false;
   world.requests.length = 0;
 };
@@ -48,9 +53,47 @@ export const requestUrl = (request: Request): Promise<Response> => {
 
 export const normalizePath = (path: string): string => path.replace(/\/+/g, '/');
 
+/** The few parts of Obsidian's element helpers that messages use. */
+class FakeElement {
+  readonly #text: string;
+  readonly #children: FakeElement[] = [];
+
+  constructor(text = '') {
+    this.#text = text;
+  }
+
+  createDiv({ text }: { text?: string; cls?: string } = {}): FakeElement {
+    const child = new FakeElement(text);
+    this.#children.push(child);
+
+    return child;
+  }
+
+  createSpan(options?: { text?: string }): FakeElement {
+    return this.createDiv(options);
+  }
+
+  lines(): string[] {
+    return [this.#text, ...this.#children.flatMap((child) => child.lines())].filter(Boolean);
+  }
+}
+
+vi.stubGlobal('createFragment', (build: (fragment: FakeElement) => void) => {
+  const fragment = new FakeElement();
+  build(fragment);
+
+  return fragment;
+});
+
+export const setIcon = (): void => undefined;
+
 export class Notice {
-  constructor(message: string, duration?: number) {
-    if (duration === 0) {
+  constructor(message: string | FakeElement, duration?: number) {
+    if (message instanceof FakeElement) {
+      const text = message.lines().join(' | ');
+      world.notices.push(text);
+      world.lastingNotices.push(...(duration === 0 ? [text] : []));
+    } else if (duration === 0) {
       world.isProgressOpen = true;
       world.progress.push(message);
     } else {

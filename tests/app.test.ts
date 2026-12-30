@@ -278,7 +278,7 @@ describe('Sync now', () => {
 
     expect(daily()).toHaveProperty(['2026-12-29', 'steps'], 9000);
     expect(world.notices).toEqual([
-      'Wristlog: Garmin data that could not be read: sleep (HTTP 500), weight (unexpected answer).',
+      'Wristlog could not read everything | Missing: sleep (HTTP 500), weight (unexpected answer: dailyWeightSummaries invalid_type).',
     ]);
   });
 
@@ -344,9 +344,10 @@ describe('automatic sync', () => {
     await vi.advanceTimersByTimeAsync(5 * HOUR);
 
     expect(logins()).toBe(1);
-    expect(world.notices).toEqual([
-      'Wristlog: Garmin did not accept your key. It may have expired.',
-    ]);
+    const message =
+      'Wristlog sync failed | Garmin did not accept your personal API key. It may be wrong or expired. Check or replace it in Settings → Wristlog → Garmin key.';
+    expect(world.notices).toEqual([message]);
+    expect(world.lastingNotices).toEqual([message]);
 
     world.secrets.set('garmin', VALID_KEY);
     await vi.advanceTimersByTimeAsync(HOUR / 6);
@@ -497,7 +498,7 @@ describe('filling missing days', () => {
 
     expect(rawDays()).toHaveLength(31);
     expect(world.notices).toEqual([
-      'Wristlog: Garmin is limiting requests. Wristlog continues in about an hour.',
+      'Wristlog sync paused | Garmin is limiting requests. Wristlog continues in about an hour.',
     ]);
     expect(world.isProgressOpen).toBe(false);
 

@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import type { CalendarDay, DayRange } from '#common';
 import type { MetricId } from '#modules/metrics';
 
+import { GarminFormatError } from '../services/garmin-connection.service.ts';
 import type { DatasetId } from '../types/raw-responses.types.ts';
 
 export type DatedItem = { day: CalendarDay; item: object };
@@ -21,15 +22,17 @@ export type Dataset = {
 };
 
 // "Loose" objects keep every field Garmin sends, not only the ones named here.
-const byCalendarDate = z.array(z.looseObject({ calendarDate: z.nullish(z.string()) }));
+// A date that isn't text counts as missing, so one odd item doesn't cost the others.
+const date = z.catch(z.nullish(z.string()), null);
+const byCalendarDate = z.array(z.looseObject({ calendarDate: date }));
 const summaries = z.object({ data: byCalendarDate });
 const hrvDays = z.object({ hrvSummaries: byCalendarDate });
 const weightDays = z.object({
-  dailyWeightSummaries: z.array(z.looseObject({ summaryDate: z.nullish(z.string()) })),
+  dailyWeightSummaries: z.array(z.looseObject({ summaryDate: date })),
 });
-const sportEstimate = z.nullish(z.looseObject({ calendarDate: z.nullish(z.string()) }));
+const sportEstimate = z.nullish(z.looseObject({ calendarDate: date }));
 const vo2MaxDays = z.array(z.looseObject({ generic: sportEstimate, cycling: sportEstimate }));
-const activities = z.array(z.looseObject({ startTimeLocal: z.nullish(z.string()) }));
+const activities = z.array(z.looseObject({ startTimeLocal: date }));
 
 const ACTIVITIES_PER_PAGE = 100;
 
@@ -45,7 +48,7 @@ const dated = <Item extends object>(
   });
 
   if (items.length > 0 && found.length === 0) {
-    throw new Error('No item has a date.');
+    throw new GarminFormatError('no dates');
   }
 
   return found;
