@@ -11,7 +11,9 @@ export default defineConfig([
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['*.js', '*.mjs', 'manifest.json'] },
+        projectService: {
+          allowDefaultProject: ['*.js', '*.mjs', 'scripts/*.mjs', 'manifest.json'],
+        },
         tsconfigRootDir: import.meta.dirname,
         extraFileExtensions: ['.json'],
       },
@@ -64,8 +66,9 @@ export default defineConfig([
     },
   },
   {
-    files: ['*.{js,mjs,ts}', 'tests/**/*.ts'],
+    files: ['*.{js,mjs,ts}', 'scripts/*.mjs', 'tests/**/*.ts'],
     languageOptions: { globals: globals.node },
-    rules: { 'obsidianmd/no-nodejs-modules': 'off' },
+    // These run in Node, not inside Obsidian.
+    rules: { 'obsidianmd/no-nodejs-modules': 'off', 'no-restricted-globals': 'off' },
   },
 ]);
