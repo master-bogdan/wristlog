@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/main.ts", "src/{app,infra,common}/index.ts", "src/modules/*/index.ts"],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "*.{js,mjs}"],
+  "includeEntryExports": true,
+  "exclude": ["subpaths"]
+}
