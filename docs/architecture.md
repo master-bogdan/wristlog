@@ -9,7 +9,7 @@ src/
   main.ts          plugin entry point, only starts and stops the app
   app/             connects the modules, registers commands and tabs
   modules/
-    metrics/       list of metrics, groups and what is on by default
+    metrics/       list of metrics, what is on by default and the values they produce
     garmin/        Garmin requests, access tokens, turning raw data into daily values
     storage/       reading and writing raw and daily files
     sync/          sync, history import, schedule, resuming, rebuilding daily files

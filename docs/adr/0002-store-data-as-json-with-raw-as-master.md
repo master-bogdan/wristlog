@@ -1,6 +1,6 @@
 # Store data as JSON, with raw files as the master copy
 
-Wristlog stores Garmin data in the vault as JSON in two layers. Raw files hold what Garmin returned, unchanged, with one file per day and one per activity. Clean daily values are built from them, with one file per month. We chose JSON because it keeps Garmin's format as it is, and because AI, scripts and Obsidian templates can all read it without extra tools.
+Wristlog stores Garmin data in the vault as JSON in two layers. Raw files hold what Garmin returned, with one file per day and, for detailed activity data, one per activity. Clean daily values are built from them, with one file per month. We chose JSON because it keeps Garmin's format as it is, and because AI, scripts and Obsidian templates can all read it without extra tools.
 
 ## Considered Options
 
@@ -10,6 +10,7 @@ Wristlog stores Garmin data in the vault as JSON in two layers. Raw files hold w
 
 ## Consequences
 
+- Activity location is the only thing removed from raw data, because it can show where someone lives. It is kept only when the person switches it on.
 - Daily values can be rebuilt after a bug fix or a new metric without asking Garmin again.
 - Obsidian Bases and simple Dataview queries can't read the data. DataviewJS can.
 - Obsidian Sync skips JSON unless "Sync all other types" is turned on.

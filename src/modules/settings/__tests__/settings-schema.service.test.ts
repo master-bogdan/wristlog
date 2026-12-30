@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { isVaultFolder, parseSettings } from '../services/settings-schema.service.ts';
 
-const DEFAULTS = { dataFolder: 'Wristlog', units: 'metric', syncIntervalHours: 6 };
+const DEFAULTS = {
+  dataFolder: 'Wristlog',
+  units: 'metric',
+  syncIntervalHours: 6,
+  garminKeyName: '',
+  metrics: {},
+};
 
 describe('parseSettings', () => {
   it.each([null, undefined, 'broken', 42, []])('uses the defaults for %j', (saved) => {
@@ -10,7 +16,13 @@ describe('parseSettings', () => {
   });
 
   it('keeps saved values', () => {
-    const saved = { dataFolder: 'Health/Garmin', units: 'imperial', syncIntervalHours: 0 };
+    const saved = {
+      dataFolder: 'Health/Garmin',
+      units: 'imperial',
+      syncIntervalHours: 0,
+      garminKeyName: 'garmin',
+      metrics: { weight: false },
+    };
 
     expect(parseSettings(saved)).toEqual(saved);
   });

@@ -1,0 +1,50 @@
+# Data format
+
+Wristlog saves JSON files in the data folder, which is `Wristlog` unless you change it. You can read them with scripts, templates or AI. Every file has a `schemaVersion`, which changes only when the format does.
+
+## Daily files
+
+`daily/2026-12.json` holds the clean values of one month. Read these for most uses.
+
+```json
+{
+  "schemaVersion": 1,
+  "days": {
+    "2026-12-29": {
+      "sleepScore": 80,
+      "steps": 9000,
+      "activities": [{ "type": "running", "minutes": 30, "distanceKm": 5.01 }]
+    }
+  }
+}
+```
+
+_(made-up values)_
+
+- Values always use metric units.
+- A value that Garmin doesn't have is left out. It is never written as zero.
+- A day is the one Garmin assigns. A night belongs to the day you wake up.
+
+| Metric                 | Values                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| Sleep                  | `sleepScore`, `sleepMinutes`, `deepSleepMinutes`, `lightSleepMinutes`, `remSleepMinutes`, `awakeMinutes` |
+| Heart rate variability | `overnightHrv`, `weeklyHrv` (average of the last 7 days), both in milliseconds                           |
+| Heart rate             | `restingHeartRate`, `overnightHeartRate` (average during sleep), `lowestHeartRate`, `highestHeartRate`   |
+| Stress                 | `stress` (average of the day, 0–100)                                                                     |
+| Body Battery           | `highestBodyBattery`, `lowestBodyBattery`                                                                |
+| Blood oxygen           | `bloodOxygen` (average during sleep), `lowestBloodOxygen`, in percent                                    |
+| Steps                  | `steps`                                                                                                  |
+| VO2 max                | `runningVo2Max`, `cyclingVo2Max`, only on days Garmin updates them                                       |
+| Weight                 | `weightKg`                                                                                               |
+| Hydration              | `hydrationMl`                                                                                            |
+| Activities             | `activities`: `id`, `type`, `name`, `start`, `minutes`, `distanceKm`, `averageHeartRate`, `calories`     |
+
+## Raw files
+
+`raw/2026/2026-12-29.json` holds what Garmin returned for that day. The daily files are built from it.
+
+- `metrics` lists the metrics that were on when the day was imported.
+- `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
+- One answer can hold several metrics, so a raw file may include a metric that is off.
+
+To build the daily files again, run **Wristlog: Rebuild daily files from saved data**.

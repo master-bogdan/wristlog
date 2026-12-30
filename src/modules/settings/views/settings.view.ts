@@ -1,4 +1,11 @@
-import { type Plugin, PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
+import {
+  type Plugin,
+  PluginSettingTab,
+  SecretComponent,
+  type SettingDefinitionItem,
+} from 'obsidian';
+
+import { isMetricOn, METRICS } from '#modules/metrics';
 
 import {
   isVaultFolder,
@@ -11,6 +18,12 @@ const UNIT_LABELS = {
   metric: 'Metric (km, kg)',
   imperial: 'Imperial (mi, lb)',
 } satisfies Record<Settings['units'], string>;
+
+const METRIC_GROUPS = [...new Set(METRICS.map(({ group }) => group))];
+
+const METRIC_NOTES: Record<string, string> = {
+  activityLocation: 'Saves where each activity starts and ends. This can show where you live.',
+};
 
 const intervalLabel = (hours: number): string => {
   if (hours === 0) {
@@ -28,8 +41,19 @@ export class WristlogSettingTab extends PluginSettingTab {
     this.#store = store;
   }
 
-  override getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
+  override getSettingDefinitions(): SettingDefinitionItem[] {
     return [
+      {
+        name: 'Garmin key',
+        desc: 'Create a personal API key in Garmin Connect, then add it here. It stays in secure storage on this device.',
+        render: (setting) => {
+          setting.addComponent((element) =>
+            new SecretComponent(this.app, element)
+              .setValue(this.#store.current().garminKeyName)
+              .onChange((garminKeyName) => this.#store.update({ garminKeyName })),
+          );
+        },
+      },
       {
         name: 'Data folder',
         desc: 'The folder in your vault where imported data is saved.',
@@ -56,15 +80,40 @@ export class WristlogSettingTab extends PluginSettingTab {
           ),
         },
       },
+      ...METRIC_GROUPS.map((heading) => ({
+        type: 'group' as const,
+        heading,
+        items: METRICS.filter(({ group }) => group === heading).map(({ id, name }) => ({
+          name,
+          desc: METRIC_NOTES[id] ?? '',
+          control: { type: 'toggle' as const, key: id },
+        })),
+      })),
     ];
   }
 
-  // Obsidian's controls work with text, so the interval is converted in both directions.
-  override getControlValue(key: keyof Settings): string {
-    return String(this.#store.current()[key]);
+  override getControlValue(key: string): unknown {
+    const settings = this.#store.current();
+    const metric = METRICS.find(({ id }) => id === key);
+
+    if (metric) {
+      return isMetricOn(settings.metrics, metric.id);
+    }
+
+    // The dropdown works with text, so the interval is converted in both directions.
+    return key === 'syncIntervalHours' ? String(settings.syncIntervalHours) : { ...settings }[key];
   }
 
-  override async setControlValue(key: keyof Settings, value: unknown): Promise<void> {
+  override async setControlValue(key: string, value: unknown): Promise<void> {
+    const isMetric = METRICS.some(({ id }) => id === key);
+
+    if (isMetric) {
+      const { metrics } = this.#store.current();
+      await this.#store.update({ metrics: { ...metrics, [key]: value } });
+
+      return;
+    }
+
     await this.#store.update({ [key]: key === 'syncIntervalHours' ? Number(value) : value });
   }
 }
