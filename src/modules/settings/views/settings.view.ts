@@ -19,6 +19,15 @@ const UNIT_LABELS = {
   imperial: 'Imperial (mi, lb)',
 } satisfies Record<Settings['units'], string>;
 
+const HOW_FAR_BACK_LABELS = {
+  3: 'Last 3 days only',
+  30: '30 days',
+  90: '90 days',
+  365: '1 year',
+  1825: '5 years',
+  everything: 'Everything',
+} satisfies Record<Settings['howFarBack'], string>;
+
 const METRIC_GROUPS = [...new Set(METRICS.map(({ group }) => group))];
 
 const METRIC_NOTES: Record<string, string> = {
@@ -33,12 +42,16 @@ const intervalLabel = (hours: number): string => {
   return hours === 1 ? 'Every hour' : `Every ${hours} hours`;
 };
 
+type SettingTabInput = { store: SettingsStore; syncNow: () => Promise<void> };
+
 export class WristlogSettingTab extends PluginSettingTab {
   readonly #store: SettingsStore;
+  readonly #syncNow: () => Promise<void>;
 
-  constructor(plugin: Plugin, store: SettingsStore) {
+  constructor(plugin: Plugin, { store, syncNow }: SettingTabInput) {
     super(plugin.app, plugin);
     this.#store = store;
+    this.#syncNow = syncNow;
   }
 
   override getSettingDefinitions(): SettingDefinitionItem[] {
@@ -51,6 +64,29 @@ export class WristlogSettingTab extends PluginSettingTab {
             new SecretComponent(this.app, element)
               .setValue(this.#store.current().garminKeyName)
               .onChange((garminKeyName) => this.#store.update({ garminKeyName })),
+          );
+        },
+      },
+      {
+        name: 'Start import',
+        desc: 'Check the settings below first. Nothing is imported until you press this button.',
+        visible: () => !this.#store.current().isStarted,
+        render: (setting) => {
+          setting.addButton((button) =>
+            button
+              .setButtonText('Start import')
+              .setCta()
+              .onClick(() => this.#start()),
+          );
+        },
+      },
+      {
+        name: 'Sync now',
+        desc: 'Brings in new data and fills missing days.',
+        visible: () => this.#store.current().isStarted,
+        render: (setting) => {
+          setting.addButton((button) =>
+            button.setButtonText('Sync now').onClick(() => this.#syncNow()),
           );
         },
       },
@@ -69,6 +105,11 @@ export class WristlogSettingTab extends PluginSettingTab {
         name: 'Units',
         desc: 'Used in dashboards. Saved files always use metric units.',
         control: { type: 'dropdown', key: 'units', options: UNIT_LABELS },
+      },
+      {
+        name: 'How far back',
+        desc: 'Each sync fills the days that are missing in this period. Older files stay.',
+        control: { type: 'dropdown', key: 'howFarBack', options: HOW_FAR_BACK_LABELS },
       },
       {
         name: 'Automatic sync',
@@ -91,6 +132,16 @@ export class WristlogSettingTab extends PluginSettingTab {
         })),
       })),
     ];
+  }
+
+  async #start(): Promise<void> {
+    // Without a key, the sync only asks for one.
+    if (this.#store.current().garminKeyName) {
+      await this.#store.update({ isStarted: true });
+      this.refreshDomState();
+    }
+
+    await this.#syncNow();
   }
 
   override getControlValue(key: string): unknown {

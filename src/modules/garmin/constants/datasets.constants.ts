@@ -5,14 +5,17 @@ import type { MetricId } from '#modules/metrics';
 
 import type { DatasetId } from '../types/raw-responses.types.ts';
 
-type DatedItem = { day: CalendarDay; item: object };
+export type DatedItem = { day: CalendarDay; item: object };
 
-type Dataset = {
+export type Dataset = {
   id: DatasetId;
   name: string;
   /** Requested when at least one of these metrics is on. */
   metrics: readonly MetricId[];
-  path: (range: DayRange) => string;
+  /** `skip` is the number of items already read, for data that comes in pages. */
+  path: (range: DayRange, skip: number) => string;
+  /** Set when an answer holds at most this many items. */
+  pageSize?: number;
   /** Splits a response into its days. Throws when Garmin's format has changed. */
   split: (response: unknown) => DatedItem[];
 };
@@ -27,6 +30,8 @@ const weightDays = z.object({
 const sportEstimate = z.nullish(z.looseObject({ calendarDate: z.string() }));
 const vo2MaxDays = z.array(z.looseObject({ generic: sportEstimate, cycling: sportEstimate }));
 const activities = z.array(z.looseObject({ startTimeLocal: z.string() }));
+
+const ACTIVITIES_PER_PAGE = 100;
 
 const withDay = (items: z.infer<typeof byCalendarDate>): DatedItem[] =>
   items.map((item) => ({ day: item.calendarDate, item }));
@@ -97,8 +102,9 @@ export const DATASETS: readonly Dataset[] = [
     id: 'activities',
     name: 'activities',
     metrics: ['activities'],
-    path: ({ from, to }) =>
-      `/activitylist-service/activities/search/activities?start=0&limit=100&startDate=${from}&endDate=${to}`,
+    pageSize: ACTIVITIES_PER_PAGE,
+    path: ({ from, to }, skip) =>
+      `/activitylist-service/activities/search/activities?start=${skip}&limit=${ACTIVITIES_PER_PAGE}&startDate=${from}&endDate=${to}`,
     // The start is written as "2026-12-29 07:30:00", so its first part is the day.
     split: (response) =>
       activities.parse(response).map((item) => ({ day: item.startTimeLocal.slice(0, 10), item })),

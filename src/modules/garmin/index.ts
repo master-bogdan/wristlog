@@ -4,5 +4,6 @@ export { fetchDays } from './services/fetch-days.service.ts';
 export {
   connectToGarmin,
   GarminKeyError,
+  GarminLimitError,
   type ReadGarmin,
 } from './services/garmin-connection.service.ts';

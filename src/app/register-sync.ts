@@ -1,31 +1,47 @@
 import { Notice, type Plugin } from 'obsidian';
 
-import { GarminKeyError } from '#modules/garmin';
+import { GarminKeyError, GarminLimitError } from '#modules/garmin';
 import type { SettingsStore } from '#modules/settings';
 import { isSyncDue, type Sync } from '#modules/sync';
 
 const CHECK_EVERY_MS = 5 * 60_000;
+const WAIT_AFTER_LIMIT_MS = 60 * 60_000;
 
 type RegisterSyncInput = { sync: Sync; settings: SettingsStore; readKey: () => string | null };
 
-/** Adds the commands and the automatic sync, and tells the person when something goes wrong. */
+/**
+ * Adds the commands and the automatic sync, and tells the person when something goes wrong.
+ * Returns the function behind "Sync now".
+ */
 export const registerSync = (
   plugin: Plugin,
   { sync, settings, readKey }: RegisterSyncInput,
-): void => {
+): (() => Promise<void>) => {
+  const unload = new AbortController();
   let isBusy = false;
   let lastAttempt: number | null = null;
+  let resumeAt: number | null = null;
   /** Automatic sync pauses until this key is replaced. */
   let rejectedKey: string | null = null;
   let lastProblem = '';
+  let progress: Notice | null = null;
+
+  const onProgress = (daysDone: number): void => {
+    const { howFarBack } = settings.current();
+    const total = howFarBack === 'everything' ? '' : ` of ${howFarBack}`;
+    const message = `Importing from Garmin: ${daysDone}${total} days`;
+    // A duration of 0 keeps the message open until the import ends.
+    progress = progress?.setMessage(message) ?? new Notice(message, 0);
+  };
 
   const runSync = async (key: string): Promise<string> => {
     lastAttempt = Date.now();
+    resumeAt = null;
 
     try {
       // "sv-SE" writes the day where the person is now as YYYY-MM-DD.
       const today = new Date().toLocaleDateString('sv-SE');
-      const failed = await sync.syncRecentDays(today);
+      const failed = await sync.syncDays({ today, signal: unload.signal, onProgress });
       rejectedKey = null;
 
       return failed.length > 0 ? `Garmin data that could not be read: ${failed.join(', ')}.` : '';
@@ -36,7 +52,14 @@ export const registerSync = (
         lastAttempt = null;
       }
 
+      if (error instanceof GarminLimitError) {
+        resumeAt = Date.now() + WAIT_AFTER_LIMIT_MS;
+      }
+
       throw error;
+    } finally {
+      progress?.hide();
+      progress = null;
     }
   };
 
@@ -71,9 +94,9 @@ export const registerSync = (
 
   const syncWhenDue = async (): Promise<void> => {
     const key = readKey();
-    const { syncIntervalHours: intervalHours } = settings.current();
-    const isDue = isSyncDue({ lastAttempt, intervalHours, now: Date.now() });
-    const isPaused = key === rejectedKey;
+    const { syncIntervalHours: intervalHours, isStarted } = settings.current();
+    const isDue = isSyncDue({ lastAttempt, intervalHours, resumeAt, now: Date.now() });
+    const isPaused = !isStarted || key === rejectedKey;
 
     const canSync = isDue && !isPaused;
 
@@ -82,19 +105,19 @@ export const registerSync = (
     }
   };
 
-  plugin.addCommand({
-    id: 'sync-now',
-    name: 'Sync now',
-    callback: async () => {
-      const key = readKey();
+  const syncNow = async (): Promise<void> => {
+    const key = readKey();
 
-      if (key) {
-        await run(() => runSync(key), 'Your Garmin data is up to date.');
-      } else {
-        new Notice('Add your Garmin key in the Wristlog settings first.');
-      }
-    },
-  });
+    if (!key) {
+      new Notice('Add your Garmin key in the Wristlog settings first.');
+    } else if (settings.current().isStarted) {
+      await run(() => runSync(key), 'Your Garmin data is up to date.');
+    } else {
+      new Notice('Press "Start import" in the Wristlog settings first.');
+    }
+  };
+
+  plugin.addCommand({ id: 'sync-now', name: 'Sync now', callback: syncNow });
 
   plugin.addCommand({
     id: 'rebuild-daily-files',
@@ -107,6 +130,9 @@ export const registerSync = (
       }, 'The daily files are rebuilt.'),
   });
 
+  plugin.register(() => unload.abort());
   plugin.app.workspace.onLayoutReady(() => void syncWhenDue());
   plugin.registerInterval(window.setInterval(() => void syncWhenDue(), CHECK_EVERY_MS));
+
+  return syncNow;
 };

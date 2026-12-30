@@ -12,7 +12,7 @@ src/
     metrics/       list of metrics, what is on by default and the values they produce
     garmin/        Garmin requests, access tokens, turning raw data into daily values
     storage/       reading and writing raw and daily files
-    sync/          sync, history import, schedule, resuming, rebuilding daily files
+    sync/          sync, filling missing days, schedule, rebuilding daily files
     dashboards/    Recovery and Activity tabs, charts, units
     settings/      settings tab, key entry, metric switches
   infra/           Obsidian adapters: files, secure storage, network, notices
@@ -60,15 +60,15 @@ main.ts      Obsidian loads the plugin
 
 Folders are created only when there is something to put in them.
 
-| Folder          | Holds                                           | Example                          |
-| --------------- | ----------------------------------------------- | -------------------------------- |
-| `services/`     | Decisions and steps                             | `history-import.service.ts`      |
-| `repositories/` | Reading and writing files, no decisions         | `raw-data.repository.ts`         |
-| `views/`        | What the person sees, no file or network access | `recovery.view.ts`               |
-| `types/`        | Types                                           | `metric.types.ts`                |
-| `constants/`    | Fixed values                                    | `metric-groups.constants.ts`     |
-| `utils/`        | Small pure functions                            | `calendar-day.utils.ts`          |
-| `__tests__/`    | Tests, next to the code they cover              | `history-import.service.test.ts` |
+| Folder          | Holds                                           | Example                      |
+| --------------- | ----------------------------------------------- | ---------------------------- |
+| `services/`     | Decisions and steps                             | `day-status.service.ts`      |
+| `repositories/` | Reading and writing files, no decisions         | `raw-data.repository.ts`     |
+| `views/`        | What the person sees, no file or network access | `recovery.view.ts`           |
+| `types/`        | Types                                           | `metric.types.ts`            |
+| `constants/`    | Fixed values                                    | `metric-groups.constants.ts` |
+| `utils/`        | Small pure functions                            | `calendar-day.utils.ts`      |
+| `__tests__/`    | Tests, next to the code they cover              | `fetch-days.service.test.ts` |
 
 ## Code rules
 
@@ -127,6 +127,6 @@ The `obsidian` package is pinned to the minimum supported version, so using a ne
 
 ## Commits and branches
 
-- Commit messages are `type: subject`, for example `feat: add history import`. Types are `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` and `chore`.
+- Commit messages are `type: subject`, for example `feat: fill missing days`. Types are `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` and `chore`.
 - `main` is always releasable. Work happens on short branches merged through pull requests.
 - Commits carry no AI co-author.

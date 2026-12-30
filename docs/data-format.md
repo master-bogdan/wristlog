@@ -48,6 +48,7 @@ _(made-up values)_
 
 `raw/2026/2026-12-29.json` holds what Garmin returned for that day. The daily files are built from it.
 
+- `importedOn` is the day it was last read from Garmin.
 - `metrics` lists the metrics that were on when the day was imported.
 - `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
 - `failed` lists the datasets that could not be read in the last import of that day.

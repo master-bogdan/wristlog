@@ -15,6 +15,8 @@ it('saves a change together with the other settings', async () => {
     dataFolder: 'Health',
     units: 'imperial',
     syncIntervalHours: 6,
+    howFarBack: '90',
+    isStarted: false,
     garminKeyName: '',
     metrics: {},
   };

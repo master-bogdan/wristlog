@@ -6,6 +6,8 @@ const DEFAULTS = {
   dataFolder: 'Wristlog',
   units: 'metric',
   syncIntervalHours: 6,
+  howFarBack: '90',
+  isStarted: false,
   garminKeyName: '',
   metrics: {},
 };
@@ -20,6 +22,8 @@ describe('parseSettings', () => {
       dataFolder: 'Health/Garmin',
       units: 'imperial',
       syncIntervalHours: 0,
+      howFarBack: 'everything',
+      isStarted: true,
       garminKeyName: 'garmin',
       metrics: { weight: false },
     };

@@ -11,7 +11,7 @@ export class GarminKeyError extends Error {
 
 export class GarminLimitError extends Error {
   constructor() {
-    super('Garmin is limiting requests. Wristlog will try again later.');
+    super('Garmin is limiting requests. Wristlog continues in about an hour.');
   }
 }
 

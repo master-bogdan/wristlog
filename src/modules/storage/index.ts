@@ -5,5 +5,6 @@ export {
 } from './repositories/daily-values.repository.ts';
 export {
   createRawDataRepository,
+  type RawDay,
   type RawDataRepository,
 } from './repositories/raw-data.repository.ts';
