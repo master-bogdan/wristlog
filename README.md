@@ -19,6 +19,7 @@ server. See [SECURITY.md](SECURITY.md).
 ## Documentation
 
 - [v1 spec](docs/spec.md)
+- [Data format](docs/data-format.md)
 - [Architecture](docs/architecture.md)
 - [Decision records](docs/adr)
 - [Glossary](GLOSSARY.md)

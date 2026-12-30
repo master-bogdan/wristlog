@@ -1,0 +1,53 @@
+import { type CalendarDay, type DayRange, daysIn } from '#common';
+import type { MetricId } from '#modules/metrics';
+
+import { DATASETS, LOCATION_FIELDS } from '../constants/datasets.constants.ts';
+import type { RawResponses } from '../types/raw-responses.types.ts';
+import { GarminLimitError, type ReadGarmin } from './garmin-connection.service.ts';
+
+export type FetchedDays = {
+  days: Map<CalendarDay, RawResponses>;
+  /** Names of datasets that could not be read. The others are still usable. */
+  failed: string[];
+};
+
+type FetchDaysInput = { read: ReadGarmin; metrics: readonly MetricId[]; range: DayRange };
+
+const withoutLocation = (activity: object): object =>
+  Object.fromEntries(Object.entries(activity).filter(([field]) => !LOCATION_FIELDS.has(field)));
+
+export const fetchDays = async ({ read, metrics, range }: FetchDaysInput): Promise<FetchedDays> => {
+  const days = new Map<CalendarDay, RawResponses>(daysIn(range).map((day) => [day, {}]));
+  const failed: string[] = [];
+  const isNeeded = (neededBy: readonly MetricId[]): boolean =>
+    neededBy.some((metric) => metrics.includes(metric));
+
+  // One request at a time, because Garmin doesn't publish its limits.
+  for (const dataset of DATASETS.filter((candidate) => isNeeded(candidate.metrics))) {
+    try {
+      const response = await read(dataset.path(range));
+      const items = response === null ? [] : dataset.split(response);
+
+      days.forEach((responses, day) => {
+        const ofDay = items.filter((item) => item.day === day).map(({ item }) => item);
+
+        if (dataset.id === 'activities') {
+          // Saved even when empty, which removes an activity that was deleted in Garmin.
+          responses.activities = metrics.includes('activityLocation')
+            ? ofDay
+            : ofDay.map(withoutLocation);
+        } else if (ofDay.length > 0) {
+          responses[dataset.id] = ofDay[0];
+        }
+      });
+    } catch (error) {
+      if (error instanceof GarminLimitError) {
+        throw error;
+      }
+
+      failed.push(dataset.name);
+    }
+  }
+
+  return { days, failed };
+};

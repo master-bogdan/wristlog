@@ -14,12 +14,12 @@ Wristlog is a free, open-source Obsidian desktop plugin. It brings a person's ow
 
 Each metric has its own on/off switch.
 
-| Group            | Metrics                                                                      | At first |
-| ---------------- | ---------------------------------------------------------------------------- | -------- |
-| Recovery         | Sleep, HRV, heart rate, stress, Body Battery, blood oxygen                   | On       |
-| Activity         | Steps, activities, workouts                                                  | On       |
-| Fitness and body | VO2 max, heart rate zones, fitness age, weight, hydration                    | On       |
-| Sensitive        | Food logs, menstrual cycle, original activity files (can contain GPS tracks) | Off      |
+| Group            | Metrics                                                                                         | At first |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------- |
+| Recovery         | Sleep, HRV, heart rate, stress, Body Battery, blood oxygen                                      | On       |
+| Activity         | Steps, activities, workouts                                                                     | On       |
+| Fitness and body | VO2 max, heart rate zones, fitness age, weight, hydration                                       | On       |
+| Sensitive        | Activity location, food logs, menstrual cycle, original activity files (can contain GPS tracks) | Off      |
 
 - Turning a metric on offers a history import for it.
 - Turning a metric off stops importing it. Existing data stays until the person deletes it.
@@ -33,8 +33,8 @@ Each metric has its own on/off switch.
 
 ### Store data
 
-- `raw/2026/2026-12-29.json` holds everything Garmin returned for that day, unchanged.
-- `raw/activities/2026/` holds one file per activity.
+- `raw/2026/2026-12-29.json` holds everything Garmin returned for that day. Only activity location is left out, unless it is switched on.
+- `raw/activities/2026/` will hold one file per activity once workouts and original activity files are added.
 - `daily/2026-12.json` holds the clean daily values for the month.
 - A command rebuilds the daily files from the raw files without contacting Garmin.
 - The README documents the file format.
@@ -49,7 +49,7 @@ Each metric has its own on/off switch.
 
 ### Handle problems
 
-- **Expired or rejected key** — syncing pauses, one message appears with a "Replace key" button and dashboards keep working on saved data.
+- **Expired or rejected key** — syncing pauses, one message appears and dashboards keep working on saved data. Syncing continues when the key is replaced in the settings.
 - **Garmin limits requests** — Wristlog waits and tries again later.
 - **Missing values** — shown as gaps, never as zero.
 
@@ -78,7 +78,7 @@ Each metric has its own on/off switch.
 
 ## Unknowns to check first
 
-- Which values the API returns for a real account, especially overnight heart rate and awake HRV.
+- Awake HRV is not in the API. Overnight heart rate is, as the average during sleep.
 - How far back the API goes and how many requests it allows. Garmin doesn't publish the limits.
 - Whether Garmin objects to a published plugin where each person uses their own key. Its terms seem to allow it, but Garmin hasn't confirmed that.
 

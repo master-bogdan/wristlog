@@ -11,7 +11,13 @@ it('saves a change together with the other settings', async () => {
 
   await store.update({ units: 'imperial' });
 
-  const expected = { dataFolder: 'Health', units: 'imperial', syncIntervalHours: 6 };
+  const expected = {
+    dataFolder: 'Health',
+    units: 'imperial',
+    syncIntervalHours: 6,
+    garminKeyName: '',
+    metrics: {},
+  };
   expect(store.current()).toEqual(expected);
   expect(save).toHaveBeenCalledExactlyOnceWith(expected);
 });

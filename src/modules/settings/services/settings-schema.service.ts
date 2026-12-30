@@ -15,6 +15,9 @@ const settingsSchema = z.object({
   dataFolder: z.catch(z.string().check(z.refine(isVaultFolder)), 'Wristlog'),
   units: z.catch(z.enum(['metric', 'imperial']), 'metric'),
   syncIntervalHours: z.catch(z.literal(SYNC_INTERVAL_HOURS), 6),
+  /** The name of the entry in Obsidian's secure storage, never the key itself. */
+  garminKeyName: z.catch(z.string(), ''),
+  metrics: z.catch(z.record(z.string(), z.boolean()), {}),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

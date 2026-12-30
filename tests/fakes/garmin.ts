@@ -1,0 +1,74 @@
+import type { world } from './obsidian.ts';
+
+/** Made-up answers in the shape Garmin documents. The numbers describe nobody. */
+const ANSWERS: Record<string, unknown> = {
+  dailysummaries: {
+    data: [
+      {
+        calendarDate: '2026-12-29',
+        movement: { steps: { value: 9000 } },
+        heartRate: { restingValue: 50, minValue: 45, maxValue: 140 },
+        stress: { avgLevel: 30 },
+        bodyBattery: { minValue: 20, maxValue: 90 },
+      },
+      { calendarDate: '2026-12-30', movement: { steps: { value: 0 } }, stress: { avgLevel: -1 } },
+    ],
+  },
+  dailySleepSummariesByDate: [
+    {
+      calendarDate: '2026-12-29',
+      sleepTimeSeconds: 27_000,
+      deepSleepSeconds: 5400,
+      avgHeartRate: 52,
+      averageSpO2Value: 95,
+      sleepScores: { overall: { value: 80 } },
+    },
+  ],
+  'hrv/daily': { hrvSummaries: [{ calendarDate: '2026-12-29', lastNightAvg: 60, weeklyAvg: 58 }] },
+  'hydration/daily': [{ calendarDate: '2026-12-29', valueInML: 2000 }],
+  'weight/range': {
+    dailyWeightSummaries: [{ summaryDate: '2026-12-29', latestWeight: { weight: 70_500 } }],
+  },
+  'maxmet/daily': [{ generic: { calendarDate: '2026-12-29', vo2MaxPreciseValue: 45.2 } }],
+  'search/activities': [
+    {
+      activityId: 1,
+      activityName: 'Lunch run',
+      activityType: { typeKey: 'running' },
+      startTimeLocal: '2026-12-29 12:10:00',
+      duration: 1799.6,
+      distance: 5012.3,
+      averageHR: 150,
+      calories: 400,
+      startLatitude: 12.34,
+      startLongitude: 56.78,
+      locationName: 'Sample Town',
+    },
+  ],
+};
+
+type Garmin = typeof world.garmin;
+type Overrides = Record<string, { status: number; text: string }>;
+
+export const VALID_KEY = 'made-up-key';
+const TOKEN = 'made-up-token';
+
+/** Answers like Garmin. `overrides` replaces the answer of a path that contains the given text. */
+export const fakeGarmin =
+  (overrides: Overrides = {}): Garmin =>
+  ({ method, url, headers }) => {
+    if (method === 'POST') {
+      const isValid = headers.Authorization === `ApiKey ${VALID_KEY}`;
+
+      return isValid ? { status: 200, text: TOKEN } : { status: 401, text: '' };
+    }
+
+    if (headers.Authorization !== `Bearer ${TOKEN}`) {
+      return { status: 401, text: '' };
+    }
+
+    const override = Object.entries(overrides).find(([part]) => url.includes(part));
+    const answer = Object.entries(ANSWERS).find(([part]) => url.includes(part));
+
+    return override?.[1] ?? { status: 200, text: JSON.stringify(answer?.[1] ?? null) };
+  };
