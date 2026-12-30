@@ -1,3 +1,5 @@
+import { $ZodError } from 'zod/v4/core';
+
 import type { SendRequest } from '#common';
 
 const BASE_URL = 'https://personal.connectapi.garmin.com';
@@ -5,7 +7,9 @@ const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/toke
 
 export class GarminKeyError extends Error {
   constructor() {
-    super('Garmin did not accept your key. It may have expired.');
+    super(
+      'Garmin did not accept your personal API key. It may be wrong or expired. Check or replace it in Settings → Wristlog → Garmin key.',
+    );
   }
 }
 
@@ -24,6 +28,9 @@ export class GarminStatusError extends Error {
     this.status = status;
   }
 }
+
+/** Garmin's answer has another shape than expected. The detail must not quote the answer. */
+export class GarminFormatError extends Error {}
 
 /** Nothing came back: no connection, or no answer in time. */
 export class GarminSilenceError extends Error {
@@ -48,7 +55,22 @@ export const reasonFor = (error: unknown): string => {
     return `HTTP ${error.status}`;
   }
 
-  return error instanceof GarminSilenceError ? 'no answer' : 'unexpected answer';
+  if (error instanceof GarminSilenceError) {
+    return 'no answer';
+  }
+
+  if (error instanceof GarminFormatError) {
+    return `unexpected answer: ${error.message}`;
+  }
+
+  if (error instanceof $ZodError) {
+    const [issue] = error.issues;
+    const field = issue?.path.filter((part) => typeof part === 'string').join('.');
+
+    return `unexpected answer: ${field || 'top level'} ${issue?.code}`;
+  }
+
+  return error instanceof SyntaxError ? 'unexpected answer: not JSON' : 'unexpected answer';
 };
 
 /** Reads a path from Garmin. Null means Garmin has no data for it. */

@@ -1,0 +1,7 @@
+.wristlog-problem-title {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  color: var(--text-error);
+  font-weight: var(--font-semibold);
+}

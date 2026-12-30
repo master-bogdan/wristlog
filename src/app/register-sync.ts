@@ -1,5 +1,6 @@
 import { Notice, type Plugin } from 'obsidian';
 
+import { type Problem, showProblem } from '#infra';
 import { GarminKeyError, GarminLimitError } from '#modules/garmin';
 import type { SettingsStore } from '#modules/settings';
 import { isSyncDue, type Sync } from '#modules/sync';
@@ -23,7 +24,7 @@ export const registerSync = (
   let resumeAt: number | null = null;
   /** Automatic sync pauses until this key is replaced. */
   let rejectedKey: string | null = null;
-  let lastProblem = '';
+  let lastProblem: string | undefined;
   let progress: Notice | null = null;
 
   const onProgress = (daysDone: number): void => {
@@ -34,7 +35,7 @@ export const registerSync = (
     progress = progress?.setMessage(message) ?? new Notice(message, 0);
   };
 
-  const runSync = async (key: string): Promise<string> => {
+  const runSync = async (key: string): Promise<Problem | null> => {
     lastAttempt = Date.now();
     resumeAt = null;
 
@@ -44,16 +45,22 @@ export const registerSync = (
       const failed = await sync.syncDays({ today, signal: unload.signal, onProgress });
       rejectedKey = null;
 
-      return failed.length > 0 ? `Garmin data that could not be read: ${failed.join(', ')}.` : '';
+      return failed.length > 0
+        ? { title: 'Wristlog could not read everything', text: `Missing: ${failed.join(', ')}.` }
+        : null;
     } catch (error) {
       if (error instanceof GarminKeyError) {
         rejectedKey = key;
         // A new key should be tried soon, not after the full interval.
         lastAttempt = null;
+
+        return { title: 'Wristlog sync failed', text: error.message, needsAction: true };
       }
 
       if (error instanceof GarminLimitError) {
         resumeAt = Date.now() + WAIT_AFTER_LIMIT_MS;
+
+        return { title: 'Wristlog sync paused', text: error.message };
       }
 
       throw error;
@@ -63,8 +70,8 @@ export const registerSync = (
     }
   };
 
-  /** Runs one job at a time. The job returns a problem to show, or empty text. */
-  const run = async (job: () => Promise<string>, success?: string): Promise<void> => {
+  /** Runs one job at a time. The job returns a problem to show, or null. */
+  const run = async (job: () => Promise<Problem | null>, success?: string): Promise<void> => {
     const isManual = success !== undefined;
 
     if (isBusy) {
@@ -76,20 +83,22 @@ export const registerSync = (
     }
 
     isBusy = true;
-    const problem = await job().catch((error: unknown) =>
-      error instanceof Error ? error.message : 'Something went wrong.',
-    );
+    const problem = await job().catch((error: unknown) => ({
+      title: 'Wristlog could not finish',
+      text: error instanceof Error ? error.message : 'Something went wrong.',
+    }));
     isBusy = false;
 
     // An automatic sync shows the same problem once, not every few hours.
-    const isNews = isManual || problem !== lastProblem;
-    const message = problem ? `Wristlog: ${problem}` : (success ?? '');
+    const isNews = isManual || problem?.text !== lastProblem;
 
-    if (message && isNews) {
-      new Notice(message);
+    if (problem && isNews) {
+      showProblem(problem);
+    } else if (!problem && success) {
+      new Notice(success);
     }
 
-    lastProblem = problem;
+    lastProblem = problem?.text;
   };
 
   const syncWhenDue = async (): Promise<void> => {
@@ -126,7 +135,7 @@ export const registerSync = (
       run(async () => {
         await sync.rebuildDailyFiles();
 
-        return '';
+        return null;
       }, 'The daily files are rebuilt.'),
   });
 

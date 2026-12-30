@@ -107,6 +107,14 @@ describe('module boundaries', () => {
     expect(await brokenRules(filePath, importing(specifier))).toEqual([rule]);
   });
 
+  it('rejects z.core, which pulls in all of Zod', async () => {
+    const code = "import * as z from 'zod/mini';\n\nexport const core = z.core;\n";
+
+    expect(await brokenRules('src/modules/garmin/a.ts', code)).toEqual([
+      'no-restricted-properties',
+    ]);
+  });
+
   it.each([
     {
       name: 'garmin importing metrics',
