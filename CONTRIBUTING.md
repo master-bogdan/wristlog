@@ -17,7 +17,7 @@ npm run check   # lint, format, types, tests, unused code and build
 
 1. Read [the architecture](docs/architecture.md) before adding a file or an import.
 2. Work on a branch and open a pull request.
-3. Write commit messages as `type: subject`, for example `feat: add history import`.
+3. Write commit messages as `type: subject`, for example `feat: fill missing days`.
 4. Add a test for every bug fix.
 
 **Never commit a Garmin key or real health data.** Tests use made-up data. Keep anything real in

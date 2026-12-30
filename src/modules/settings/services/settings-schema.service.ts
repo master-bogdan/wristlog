@@ -15,6 +15,10 @@ const settingsSchema = z.object({
   dataFolder: z.catch(z.string().check(z.refine(isVaultFolder)), 'Wristlog'),
   units: z.catch(z.enum(['metric', 'imperial']), 'metric'),
   syncIntervalHours: z.catch(z.literal(SYNC_INTERVAL_HOURS), 6),
+  /** In days. */
+  howFarBack: z.catch(z.enum(['3', '30', '90', '365', '1825', 'everything']), '90'),
+  /** Nothing is imported until the person presses the start button. */
+  isStarted: z.catch(z.boolean(), false),
   /** The name of the entry in Obsidian's secure storage, never the key itself. */
   garminKeyName: z.catch(z.string(), ''),
   metrics: z.catch(z.record(z.string(), z.boolean()), {}),

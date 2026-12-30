@@ -5,6 +5,8 @@ import type { CalendarDay, FileStore } from '#common';
 const rawDaySchema = z.object({
   schemaVersion: z.literal(1),
   day: z.string(),
+  /** The day this was last read from Garmin. Older files lack this. */
+  importedOn: z.optional(z.string()),
   /** Metrics that were on when this day was imported. */
   metrics: z.array(z.string()),
   /** What Garmin returned, by dataset. */
@@ -13,7 +15,7 @@ const rawDaySchema = z.object({
   failed: z.optional(z.array(z.string())),
 });
 
-type RawDay = z.infer<typeof rawDaySchema>;
+export type RawDay = z.infer<typeof rawDaySchema>;
 
 export type RawDataRepository = {
   read: (day: CalendarDay) => Promise<RawDay | null>;

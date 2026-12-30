@@ -1,7 +1,12 @@
 import { type CalendarDay, type DayRange, daysIn } from '#common';
 import type { MetricId } from '#modules/metrics';
 
-import { DATASETS, LOCATION_FIELDS } from '../constants/datasets.constants.ts';
+import {
+  type Dataset,
+  DATASETS,
+  type DatedItem,
+  LOCATION_FIELDS,
+} from '../constants/datasets.constants.ts';
 import type { DatasetId, RawResponses } from '../types/raw-responses.types.ts';
 import { GarminLimitError, type ReadGarmin } from './garmin-connection.service.ts';
 
@@ -16,6 +21,24 @@ type FetchDaysInput = { read: ReadGarmin; metrics: readonly MetricId[]; range: D
 const withoutLocation = (activity: object): object =>
   Object.fromEntries(Object.entries(activity).filter(([field]) => !LOCATION_FIELDS.has(field)));
 
+const readItems = async (
+  read: ReadGarmin,
+  dataset: Dataset,
+  range: DayRange,
+): Promise<DatedItem[]> => {
+  const items: DatedItem[] = [];
+  let hasMore = true;
+
+  while (hasMore) {
+    const response = await read(dataset.path(range, items.length));
+    const page = response === null ? [] : dataset.split(response);
+    items.push(...page);
+    hasMore = page.length === dataset.pageSize;
+  }
+
+  return items;
+};
+
 export const fetchDays = async ({ read, metrics, range }: FetchDaysInput): Promise<FetchedDays> => {
   const days = new Map<CalendarDay, RawResponses>(daysIn(range).map((day) => [day, {}]));
   const failed: FetchedDays['failed'] = [];
@@ -25,8 +48,7 @@ export const fetchDays = async ({ read, metrics, range }: FetchDaysInput): Promi
   // One request at a time, because Garmin doesn't publish its limits.
   for (const dataset of DATASETS.filter((candidate) => isNeeded(candidate.metrics))) {
     try {
-      const response = await read(dataset.path(range));
-      const items = response === null ? [] : dataset.split(response);
+      const items = await readItems(read, dataset, range);
 
       days.forEach((responses, day) => {
         const ofDay = items.filter((item) => item.day === day).map(({ item }) => item);

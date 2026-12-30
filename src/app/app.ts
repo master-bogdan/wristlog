@@ -30,10 +30,15 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
   const sync = createSync({
     connect: () => connectToGarmin(sendRequest, readKey() ?? ''),
     metrics: () => chosenMetrics(settings.current().metrics),
+    daysBack: () => {
+      const { howFarBack } = settings.current();
+
+      return howFarBack === 'everything' ? Infinity : Number(howFarBack);
+    },
     rawData: createRawDataRepository(files, dataFolder),
     dailyValues: createDailyValuesRepository(files, dataFolder),
   });
 
-  plugin.addSettingTab(new WristlogSettingTab(plugin, settings));
-  registerSync(plugin, { sync, settings, readKey });
+  const syncNow = registerSync(plugin, { sync, settings, readKey });
+  plugin.addSettingTab(new WristlogSettingTab(plugin, { store: settings, syncNow }));
 };

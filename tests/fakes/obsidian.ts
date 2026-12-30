@@ -8,6 +8,7 @@ type Control = {
 
 type Definition = {
   name?: string;
+  visible?: () => boolean;
   control?: Control;
   render?: (setting: Setting) => void;
   items?: Definition[];
@@ -20,6 +21,9 @@ export const world = {
   files: new Map<string, string>(),
   secrets: new Map<string, string>(),
   notices: [] as string[],
+  /** Every text of the message that stays open while an import runs. */
+  progress: [] as string[],
+  isProgressOpen: false,
   requests: [] as Request[],
   garmin: (_request: Request): { status: number; text: string } => ({ status: 404, text: '' }),
 };
@@ -28,6 +32,8 @@ export const resetWorld = (): void => {
   world.files.clear();
   world.secrets.clear();
   world.notices.length = 0;
+  world.progress.length = 0;
+  world.isProgressOpen = false;
   world.requests.length = 0;
 };
 
@@ -40,8 +46,41 @@ export const requestUrl = (request: Request): Promise<{ status: number; text: st
 export const normalizePath = (path: string): string => path.replace(/\/+/g, '/');
 
 export class Notice {
-  constructor(message: string) {
-    world.notices.push(message);
+  constructor(message: string, duration?: number) {
+    if (duration === 0) {
+      world.isProgressOpen = true;
+      world.progress.push(message);
+    } else {
+      world.notices.push(message);
+    }
+  }
+
+  setMessage(message: string): this {
+    world.progress.push(message);
+
+    return this;
+  }
+
+  hide(): void {
+    world.isProgressOpen = false;
+  }
+}
+
+class Button {
+  press: () => unknown = () => undefined;
+
+  setButtonText(): this {
+    return this;
+  }
+
+  setCta(): this {
+    return this;
+  }
+
+  onClick(listener: () => unknown): this {
+    this.press = listener;
+
+    return this;
   }
 }
 
@@ -60,6 +99,14 @@ export class SecretComponent {
 }
 
 export class Setting {
+  readonly button = new Button();
+
+  addButton(build: (button: Button) => unknown): this {
+    build(this.button);
+
+    return this;
+  }
+
   addComponent(build: (element: object) => unknown): this {
     build({});
 
@@ -77,6 +124,29 @@ export abstract class PluginSettingTab {
   abstract getSettingDefinitions(): Definition[];
   abstract getControlValue(key: string): unknown;
   abstract setControlValue(key: string, value: unknown): Promise<void>;
+
+  refreshDomState(): void {
+    // The fake reads the definitions again each time, so there is nothing to refresh.
+  }
+
+  /** Buttons the person can see now. */
+  buttons(): string[] {
+    return this.getSettingDefinitions()
+      .filter(({ visible }) => visible?.())
+      .flatMap(({ name }) => name ?? []);
+  }
+
+  async press(name: string): Promise<void> {
+    if (!this.buttons().includes(name)) {
+      throw new Error(`There is no button "${name}".`);
+    }
+
+    const setting = new Setting();
+    this.getSettingDefinitions()
+      .find((item) => item.name === name)
+      ?.render?.(setting);
+    await setting.button.press();
+  }
 
   #controls(): [string, Control][] {
     return this.getSettingDefinitions()
@@ -147,6 +217,7 @@ export class Plugin {
   readonly tabs: PluginSettingTab[] = [];
   readonly #commands = new Map<string, () => Promise<void>>();
   readonly #whenReady: (() => void)[] = [];
+  readonly #whenUnloaded: (() => void)[] = [];
   saved: unknown = null;
 
   onload(): Promise<void> {
@@ -169,6 +240,15 @@ export class Plugin {
 
   addCommand({ name, callback }: { name: string; callback: () => Promise<void> }): void {
     this.#commands.set(name, callback);
+  }
+
+  register(listener: () => void): void {
+    this.#whenUnloaded.push(listener);
+  }
+
+  /** The person turns the plugin off. */
+  unload(): void {
+    this.#whenUnloaded.forEach((listener) => listener());
   }
 
   registerInterval(timer: number): number {

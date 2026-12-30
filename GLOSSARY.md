@@ -9,12 +9,16 @@ One kind of Garmin value that a person can choose to bring in, such as sleep sco
 _Avoid_: Field, stat, data type
 
 **Sync**:
-One run that brings new and recently changed values for the chosen **Metrics** from Garmin into the vault. It only goes in that direction.
-_Avoid_: Two-way sync, upload, refresh
+One run that brings values for the chosen **Metrics** from Garmin into the vault: the last three days again, then every **Missing day**. It only goes in that direction.
+_Avoid_: Two-way sync, upload, refresh, history import
 
-**History import**:
-A run that brings in past days, back to a date the person chooses.
-_Avoid_: Backfill, full sync
+**Missing day**:
+A day within the period the person chose that isn't complete: never brought in, brought in before it was final, without one of the chosen **Metrics**, or with data Garmin couldn't deliver. A day for which Garmin has nothing is not missing.
+_Avoid_: Gap, backfill
+
+**First import**:
+The first **Sync**, which the person starts. Later ones run by themselves.
+_Avoid_: History import, initial sync, full sync
 
 **Raw data**:
 What Garmin returned, kept unchanged. It is the master copy that **Daily values** are built from.
