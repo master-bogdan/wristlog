@@ -15,7 +15,8 @@ const systemName = (): string => {
 
 /**
  * Fills in the versions, because people often don't know them. The names are the field ids in
- * .github/ISSUE_TEMPLATE/bug.yml. Nothing is sent until the person sends the form.
+ * .github/ISSUE_TEMPLATE/bug.yml. GitHub gets them when the page opens. The rest is sent only when
+ * the person sends the form.
  */
 export const helpLinks = (version: string): HelpLinks => {
   const fields = new URLSearchParams({

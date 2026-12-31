@@ -7,4 +7,6 @@ export {
   currentDay,
   type DayRange,
   daysIn,
+  isCalendarDay,
 } from './utils/calendar-day.utils.ts';
+export { messageFor, ReadableError } from './utils/messages.utils.ts';

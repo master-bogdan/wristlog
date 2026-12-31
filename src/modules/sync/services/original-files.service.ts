@@ -1,10 +1,5 @@
 import type { CalendarDay } from '#common';
-import {
-  type GarminConnection,
-  GarminLimitError,
-  ORIGINAL_FILE_NAME,
-  reasonFor,
-} from '#modules/garmin';
+import { type GarminConnection, ORIGINAL_FILE_NAME, reasonFor, stopsSync } from '#modules/garmin';
 import type { RawDataRepository } from '#modules/storage';
 
 type SaveOriginalFilesInput = {
@@ -35,7 +30,7 @@ export const saveOriginalFiles = async ({
         await rawData.writeActivityFile(file, bytes);
       }
     } catch (error) {
-      if (error instanceof GarminLimitError) {
+      if (stopsSync(error)) {
         throw error;
       }
 

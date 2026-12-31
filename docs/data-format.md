@@ -50,6 +50,8 @@ _(made-up values)_
 
 ## Raw files
 
+Keep them. The daily files are built only from them, so a day whose raw file is deleted also disappears from its daily file.
+
 `raw/2026/2026-12-29.json` holds what Garmin returned for that day. The daily files are built from it.
 
 - `importedOn` is the day it was last read from Garmin.

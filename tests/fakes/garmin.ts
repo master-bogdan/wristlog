@@ -68,7 +68,7 @@ const ANSWERS: Record<string, unknown> = {
     },
   ],
   'activity/1/workouts': [{ index: 0, workoutName: 'Easy run' }],
-  'files/activity/1': 'made-up zip',
+  'files/activity/1': 'PK made-up zip',
   // Garmin documents a list, but sends an object.
   'fitnessage/v2/2026-12-30': { fitnessAge: 30.04, achievableFitnessAge: 28 },
   'heartRateZones/v2': [
@@ -105,5 +105,13 @@ export const fakeGarmin =
     const override = Object.entries(overrides).find(([part]) => url.includes(part));
     const answer = Object.entries(ANSWERS).find(([part]) => url.includes(part));
 
-    return override?.[1] ?? { status: 200, text: JSON.stringify(answer?.[1] ?? null) };
+    const body = answer?.[1] ?? null;
+
+    return (
+      override?.[1] ?? {
+        status: 200,
+        // A file comes as it is.
+        text: typeof body === 'string' ? body : JSON.stringify(body),
+      }
+    );
   };

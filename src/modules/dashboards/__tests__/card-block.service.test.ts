@@ -33,6 +33,9 @@ it.each([
   ['card: sleep\nperiod: 14 days', 'The period can be today, 7 days, 30 days or 90 days.'],
   ['card: sleep\ndate: yesterday', 'Write the date as YYYY-MM-DD'],
   ['card: sleep\ndate: 2026-02-31', 'Write the date as YYYY-MM-DD'],
+  ['card: sleep\ndate: 9999-12-31', 'Write the date as YYYY-MM-DD'],
+  ['card: sleep\ndate: 0000-01-01', 'Write the date as YYYY-MM-DD'],
+  ['card: sleep\nperiod: constructor', 'The period can be today'],
   ['card: sleep\ncolor: red', '"color" is not an option. Use card, period and date.'],
 ])('says how to correct %j', (text, message) => {
   expect(() => parseCardBlock(text)).toThrow(message);

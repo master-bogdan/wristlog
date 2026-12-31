@@ -1,11 +1,14 @@
 import { $ZodError } from 'zod/v4/core';
 
-import type { SendRequest } from '#common';
+import { ReadableError, type SendRequest } from '#common';
 
 const BASE_URL = 'https://personal.connectapi.garmin.com';
+/** The first two bytes of every zip. */
+const ZIP_START = 'PK';
+const MAX_WAIT_SECONDS = 24 * 60 * 60;
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 
-export class GarminKeyError extends Error {
+export class GarminKeyError extends ReadableError {
   constructor() {
     super(
       'Garmin did not accept your personal API key. It may be wrong or expired. Check or replace it in Settings → Wristlog → Garmin key.',
@@ -13,7 +16,7 @@ export class GarminKeyError extends Error {
   }
 }
 
-export class GarminLimitError extends Error {
+export class GarminLimitError extends ReadableError {
   /** How long Garmin asks to wait, if it says so. */
   readonly waitMs: number | null;
 
@@ -24,7 +27,7 @@ export class GarminLimitError extends Error {
 }
 
 /** Garmin answered with an error. */
-export class GarminStatusError extends Error {
+export class GarminStatusError extends ReadableError {
   readonly status: number;
 
   constructor(status: number) {
@@ -37,7 +40,7 @@ export class GarminStatusError extends Error {
 export class GarminFormatError extends Error {}
 
 /** Nothing came back: no connection, or no answer in time. */
-export class GarminSilenceError extends Error {
+export class GarminSilenceError extends ReadableError {
   constructor(options?: ErrorOptions) {
     super('Garmin did not answer. Check your internet connection.', options);
   }
@@ -50,13 +53,17 @@ const assertSuccess = ({ status, headers }: Answer): void => {
     const name = Object.keys(headers).find((header) => header.toLowerCase() === 'retry-after');
     const seconds = Number(name ? headers[name] : undefined);
 
-    throw new GarminLimitError(seconds > 0 ? seconds * 1000 : null);
+    throw new GarminLimitError(seconds > 0 ? Math.min(seconds, MAX_WAIT_SECONDS) * 1000 : null);
   }
 
   if (status < 200 || status >= 300) {
     throw new GarminStatusError(status);
   }
 };
+
+/** True when more requests make no sense: the key is refused, or Garmin wants a break. */
+export const stopsSync = (error: unknown): boolean =>
+  error instanceof GarminLimitError || error instanceof GarminKeyError;
 
 /** Says why something could not be read, without quoting Garmin's answer: it can hold health data. */
 export const reasonFor = (error: unknown): string => {
@@ -104,25 +111,40 @@ export const connectToGarmin = async (
     }
   };
 
-  const login = await send({
-    method: 'POST',
-    url: `${BASE_URL}${TOKEN_PATH}`,
-    headers: { Authorization: `ApiKey ${key}` },
-  });
+  const login = async (): Promise<string> => {
+    const answer = await send({
+      method: 'POST',
+      url: `${BASE_URL}${TOKEN_PATH}`,
+      headers: { Authorization: `ApiKey ${key}` },
+    });
 
-  if (login.status === 401 || login.status === 403) {
-    throw new GarminKeyError();
-  }
+    if (answer.status === 401 || answer.status === 403) {
+      throw new GarminKeyError();
+    }
 
-  assertSuccess(login);
-  const token = login.text.trim();
+    assertSuccess(answer);
+
+    return answer.text.trim();
+  };
+
+  let token = await login();
+  let hasNewToken = false;
 
   const get = async (path: string, accept: string): Promise<Answer> => {
-    const response = await send({
-      method: 'GET',
-      url: `${BASE_URL}${path}`,
-      headers: { Accept: accept, Authorization: `Bearer ${token}` },
-    });
+    const ask = (): Promise<Answer> =>
+      send({
+        method: 'GET',
+        url: `${BASE_URL}${path}`,
+        headers: { Accept: accept, Authorization: `Bearer ${token}` },
+      });
+    let response = await ask();
+
+    // A token can expire during a long sync. If the key is the problem, this login says so.
+    if (response.status === 401 && !hasNewToken) {
+      token = await login();
+      hasNewToken = true;
+      response = await ask();
+    }
 
     if (response.status !== 404) {
       assertSuccess(response);
@@ -142,7 +164,16 @@ export const connectToGarmin = async (
     downloadActivity: async (activityId) => {
       const { status, bytes } = await get(`/download-service/files/activity/${activityId}`, '*/*');
 
-      return status === 404 || bytes.byteLength === 0 ? null : bytes;
+      if (status === 404 || bytes.byteLength === 0) {
+        return null;
+      }
+
+      // An error page would be kept for good, because each file is downloaded only once.
+      if (new TextDecoder().decode(bytes.slice(0, 2)) !== ZIP_START) {
+        throw new GarminFormatError('no zip');
+      }
+
+      return bytes;
     },
   };
 };

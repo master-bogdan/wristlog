@@ -15,6 +15,8 @@ export type Dataset = {
   metrics: readonly MetricId[];
   /** `skip` is the number of items already read, for data that comes in pages. */
   path: (range: DayRange, skip: number) => string;
+  /** Garmin sends an empty list when there is nothing, so no answer at all is a failure. */
+  isAlwaysAnswered?: boolean;
   /** Set when an answer holds at most this many items. */
   pageSize?: number;
   /** Splits a response into its days. Throws when Garmin's format has changed. */
@@ -117,6 +119,7 @@ export const DATASETS: readonly Dataset[] = [
     id: 'activities',
     name: 'activities',
     metrics: ['activities'],
+    isAlwaysAnswered: true,
     pageSize: ACTIVITIES_PER_PAGE,
     path: ({ from, to }, skip) =>
       `/activitylist-service/activities/search/activities?start=${skip}&limit=${ACTIVITIES_PER_PAGE}&startDate=${from}&endDate=${to}`,

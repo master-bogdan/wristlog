@@ -1,7 +1,14 @@
 import { ItemView, type WorkspaceLeaf } from 'obsidian';
 import { h, render } from 'preact';
 
-import { addDays, type CalendarDay, currentDay, type DayRange, type HelpLinks } from '#common';
+import {
+  addDays,
+  type CalendarDay,
+  currentDay,
+  type DayRange,
+  type HelpLinks,
+  messageFor,
+} from '#common';
 import type { MetricId } from '#modules/metrics';
 
 import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
@@ -68,8 +75,7 @@ export class DashboardsView extends ItemView {
       const from = addDays(today, 1 - DAYS_LOADED);
       this.#show({ today, days: await this.#source.readDays({ from, to: today }) });
     } catch (error) {
-      const text = error instanceof Error ? error.message : 'The data could not be read.';
-      render(h('p', { class: 'wristlog-empty' }, text), this.contentEl);
+      render(h('p', { class: 'wristlog-empty' }, messageFor(error)), this.contentEl);
     }
   }
 

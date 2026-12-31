@@ -45,12 +45,31 @@ describe('parseSettings', () => {
   });
 });
 
+it('keeps the other switches when one is wrong', () => {
+  const saved = { metrics: { weight: false, sleep: 'yes', steps: false } };
+
+  expect(parseSettings(saved).metrics).toEqual({ weight: false, steps: false });
+});
+
 describe('isVaultFolder', () => {
   it.each(['Wristlog', 'Health/Garmin', 'My data'])('accepts %s', (path) => {
     expect(isVaultFolder(path)).toBe(true);
   });
 
-  it.each(['', ' ', '/etc', '..', 'a/../../b', 'a\\..\\b', './a', 'a//b'])('rejects %j', (path) => {
+  it.each([
+    'file:/etc',
+    'C:/x',
+    '.obsidian',
+    'a/.git',
+    '',
+    ' ',
+    '/etc',
+    '..',
+    'a/../../b',
+    'a\\..\\b',
+    './a',
+    'a//b',
+  ])('rejects %j', (path) => {
     expect(isVaultFolder(path)).toBe(false);
   });
 });
