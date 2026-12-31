@@ -3,7 +3,7 @@ import { apiVersion, Platform } from 'obsidian';
 import type { HelpLinks } from '#common';
 
 const NEW_ISSUE = 'https://github.com/master-bogdan/wristlog/issues/new';
-const WEBSITE = 'https://master-bogdan.github.io/';
+const CONTACT_PAGE = 'https://master-bogdan.github.io/contacts/';
 
 const systemName = (): string => {
   if (Platform.isMacOS) {
@@ -25,5 +25,5 @@ export const helpLinks = (version: string): HelpLinks => {
     system: systemName(),
   });
 
-  return { reportBug: `${NEW_ISSUE}?${fields}`, contact: WEBSITE };
+  return { reportBug: `${NEW_ISSUE}?${fields}`, contact: CONTACT_PAGE };
 };
