@@ -51,10 +51,11 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
   registerDashboards(plugin, {
     readDays: dailyValues.readDays,
     preferences: () => {
-      const { metrics, units } = settings.current();
+      const { metrics, units, dashboards } = settings.current();
 
-      return { metrics: chosenMetrics(metrics), units };
+      return { metrics: chosenMetrics(metrics), units, dashboards };
     },
+    saveDashboards: (dashboards) => settings.update({ dashboards }),
     onChange: (listener) => {
       listeners.add(listener);
 

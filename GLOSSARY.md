@@ -28,6 +28,22 @@ _Avoid_: Cache, backup, export
 The clean values for one calendar day, one per **Metric**, built from **Raw data**. The day is the one Garmin assigns. A missing value stays missing and is never recorded as zero.
 _Avoid_: Summary, stats
 
+**Dashboard**:
+A named list of **Cards** that a person can change.
+_Avoid_: Report, page, view
+
+**Card**:
+The part of a **Dashboard** that shows one kind of value, with its number and chart. The same card can be on several dashboards.
+_Avoid_: Widget, tile, block
+
+**Preset**:
+A ready list of **Cards** to start a **Dashboard** from. Later changes to either don't affect the other.
+_Avoid_: Template, default dashboard
+
+**Usual range**:
+Where a value normally is for this person: Garmin's own range if there is one, otherwise most of their last 60 days. It says what is unusual, not what is healthy.
+_Avoid_: Normal range, healthy range
+
 **Personal API key**:
 The key a person creates in Garmin Connect so that Wristlog can read their own data. It belongs to one person and expires.
 _Avoid_: Token, password, login

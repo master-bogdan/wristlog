@@ -6,6 +6,7 @@ import type { ChartModel, SeriesColor } from '../types/chart.types.ts';
 export type ChartTheme = {
   series: Record<SeriesColor, string>;
   band: string;
+  warning: string;
   text: string;
   mutedText: string;
   grid: string;
@@ -17,7 +18,9 @@ type Bar = [number, number];
 type Dataset = ChartDataset<'bar' | 'line', (number | Bar | null)[]>;
 type ConfigInput = { model: ChartModel; theme: ChartTheme; labels: string[] };
 
-const NORMAL_RANGE = 'normal-range';
+/** Drawn, but left out of the tooltip. */
+const RANGE = 'range';
+const MARK = 'mark';
 
 /** A value between two gaps has no line to be part of, so it is drawn as a dot. */
 const dotSize = ({ dataset, dataIndex }: ScriptableContext<'line'>): number => {
@@ -41,7 +44,8 @@ const crosshair = (color: string): Plugin<'bar' | 'line'> => ({
   },
 });
 
-const datasetsOf = ({ series, form, band }: ChartModel, theme: ChartTheme): Dataset[] => {
+/** The values themselves, without anything they are compared with. */
+const valuesOf = ({ series, form, isJoined }: ChartModel, theme: ChartTheme): Dataset[] => {
   if (form === 'ranges') {
     const [lowest, highest] = series;
     const bars = (lowest?.values ?? []).map((low, index): Bar | null => {
@@ -54,7 +58,7 @@ const datasetsOf = ({ series, form, band }: ChartModel, theme: ChartTheme): Data
       {
         type: 'bar',
         data: bars,
-        backgroundColor: theme.series.blue,
+        backgroundColor: theme.series[lowest?.color ?? 'blue'],
         borderRadius: 4,
         borderSkipped: false,
         maxBarThickness: 16,
@@ -79,7 +83,7 @@ const datasetsOf = ({ series, form, band }: ChartModel, theme: ChartTheme): Data
     }));
   }
 
-  const lines = series.map(({ name, color, values }): Dataset => ({
+  return series.map(({ name, color, values }) => ({
     type: 'line',
     label: name,
     data: values,
@@ -87,22 +91,68 @@ const datasetsOf = ({ series, form, band }: ChartModel, theme: ChartTheme): Data
     backgroundColor: theme.series[color],
     borderWidth: 2,
     borderJoinStyle: 'round',
-    pointRadius: dotSize,
+    spanGaps: isJoined,
+    pointRadius: isJoined ? 3 : dotSize,
     pointHoverRadius: 4,
     pointHoverBorderWidth: 2,
     pointHoverBorderColor: theme.surface,
   }));
-  const limits = band ? [band.low, band.high] : [];
+};
+
+/** Chart.js draws the first dataset on top. */
+const datasetsOf = (model: ChartModel, theme: ChartTheme): Dataset[] => {
+  const { average, goal, marks, band, isSmall } = model;
+  const markSize = isSmall ? 4 : 6;
+  const line = { type: 'line', pointRadius: 0, pointHoverRadius: 0 } as const;
 
   return [
-    ...lines,
-    ...limits.map((values, index): Dataset => ({
-      type: 'line',
-      label: NORMAL_RANGE,
+    ...(marks
+      ? [
+          {
+            ...line,
+            label: MARK,
+            data: marks,
+            showLine: false,
+            pointStyle: 'rectRot',
+            pointRadius: markSize,
+            pointHoverRadius: markSize,
+            pointBackgroundColor: theme.warning,
+            pointBorderColor: theme.surface,
+          } as const,
+        ]
+      : []),
+    ...(average
+      ? [
+          {
+            ...line,
+            label: '7-day average',
+            data: average,
+            borderColor: theme.series.blue,
+            backgroundColor: theme.series.blue,
+            borderWidth: 2.5,
+            borderJoinStyle: 'round',
+          } as const,
+        ]
+      : []),
+    ...(goal
+      ? [
+          {
+            ...line,
+            label: goal.name,
+            data: goal.values,
+            borderColor: theme.text,
+            backgroundColor: theme.text,
+            borderWidth: 1.25,
+            borderDash: [4, 4],
+          },
+        ]
+      : []),
+    ...valuesOf(model, theme),
+    ...(band ? [band.low, band.high] : []).map((values, index) => ({
+      ...line,
+      label: RANGE,
       data: values,
       borderWidth: 0,
-      pointRadius: 0,
-      pointHoverRadius: 0,
       backgroundColor: theme.band,
       fill: index === 1 ? '-1' : false,
     })),
@@ -114,7 +164,7 @@ export const chartConfig = ({
   theme,
   labels,
 }: ConfigInput): ChartConfiguration<'bar' | 'line', (number | Bar | null)[]> => {
-  const { form, format, series } = model;
+  const { form, format, series, isSmall } = model;
   const isStacked = form === 'bars' && series.length > 1;
 
   return {
@@ -123,16 +173,20 @@ export const chartConfig = ({
     options: {
       animation: false,
       maintainAspectRatio: false,
+      // Keeps marks at the edge from being cut off.
+      layout: { padding: isSmall ? 6 : 0 },
       font: { family: theme.font },
       interaction: { mode: 'index', intersect: false },
       scales: {
         x: {
+          display: !isSmall,
           stacked: isStacked,
           border: { color: theme.grid },
           grid: { display: false },
           ticks: { color: theme.mutedText, maxRotation: 0, autoSkipPadding: 16 },
         },
         y: {
+          display: !isSmall,
           stacked: isStacked,
           beginAtZero: form !== 'line',
           // Space around a line, so that it doesn't touch the edges.
@@ -158,7 +212,8 @@ export const chartConfig = ({
           boxHeight: 2,
           boxWidth: 12,
           padding: 10,
-          filter: ({ dataset, raw }) => dataset.label !== NORMAL_RANGE && raw !== null,
+          filter: ({ dataset: { label }, raw }) =>
+            label !== RANGE && label !== MARK && raw !== null,
           callbacks: {
             label: ({ dataset, raw }) => {
               if (Array.isArray(raw)) {

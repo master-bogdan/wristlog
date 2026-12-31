@@ -10,6 +10,7 @@ const DEFAULTS = {
   isStarted: false,
   garminKeyName: '',
   metrics: {},
+  dashboards: null,
 };
 
 describe('parseSettings', () => {
@@ -26,13 +27,19 @@ describe('parseSettings', () => {
       isStarted: true,
       garminKeyName: 'garmin',
       metrics: { weight: false },
+      dashboards: [{ name: 'Mine', cards: ['sleep'] }],
     };
 
     expect(parseSettings(saved)).toEqual(saved);
   });
 
   it('replaces only the value that is wrong', () => {
-    const saved = { dataFolder: '../outside', units: 'imperial', syncIntervalHours: 5 };
+    const saved = {
+      dataFolder: '../outside',
+      units: 'imperial',
+      syncIntervalHours: 5,
+      dashboards: [{ name: 'No cards' }],
+    };
 
     expect(parseSettings(saved)).toEqual({ ...DEFAULTS, units: 'imperial' });
   });

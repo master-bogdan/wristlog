@@ -16,7 +16,7 @@ import type { SettingsStore } from '../services/settings-store.service.ts';
 
 const UNIT_LABELS = {
   metric: 'Metric (km, kg)',
-  imperial: 'Imperial (mi, lb)',
+  imperial: 'Imperial (mi, lb, fl oz)',
 } satisfies Record<Settings['units'], string>;
 
 const HOW_FAR_BACK_LABELS = {

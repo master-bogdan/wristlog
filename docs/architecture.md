@@ -13,7 +13,7 @@ src/
     garmin/        Garmin requests, access tokens, turning raw data into daily values
     storage/       reading and writing raw and daily files
     sync/          sync, filling missing days, schedule, rebuilding daily files
-    dashboards/    Recovery and Activity tabs, charts, units
+    dashboards/    dashboards tab, presets, cards, charts, units
     settings/      settings tab, key entry, metric switches
   infra/           Obsidian adapters: files, secure storage, network, notices
   common/          shared types, dates and unit conversion
@@ -64,7 +64,7 @@ Folders are created only when there is something to put in them.
 | --------------- | ----------------------------------------------- | ---------------------------- |
 | `services/`     | Decisions and steps                             | `day-status.service.ts`      |
 | `repositories/` | Reading and writing files, no decisions         | `raw-data.repository.ts`     |
-| `views/`        | What the person sees, no file or network access | `recovery.view.ts`           |
+| `views/`        | What the person sees, no file or network access | `dashboards.view.ts`         |
 | `types/`        | Types                                           | `metric.types.ts`            |
 | `constants/`    | Fixed values                                    | `metric-groups.constants.ts` |
 | `utils/`        | Small pure functions                            | `calendar-day.utils.ts`      |
@@ -112,7 +112,7 @@ Obsidian provides network access, files and secure storage.
 | Lint                    | ESLint 10 with `typescript-eslint`, `eslint-plugin-obsidianmd` and `eslint-plugin-import-x` |
 | Format                  | Prettier                                                                                    |
 | Tests                   | Vitest, with happy-dom for views                                                            |
-| Tests in real Obsidian  | `wdio-obsidian-service`, added once dashboards exist                                        |
+| Tests in real Obsidian  | By hand. The packages for it had known vulnerabilities when we checked.                     |
 | Build                   | esbuild, as in Obsidian's official template                                                 |
 | Unused code             | Knip                                                                                        |
 

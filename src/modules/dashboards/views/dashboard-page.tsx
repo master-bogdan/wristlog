@@ -1,27 +1,41 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 
-import type { ChartTheme } from '../services/chart-config.service.ts';
-import type { ChartModel, Period } from '../types/chart.types.ts';
-import { ChartCard } from './chart-card.tsx';
+import { addDays, type CalendarDay } from '#common';
 
-const PERIODS: readonly Period[] = [7, 30, 90];
+import type { ChartTheme } from '../services/chart-config.service.ts';
+import type { CardModel, Period, SavedDashboard } from '../types/card.types.ts';
+import { formatDay } from '../utils/formats.utils.ts';
+import { CardBoard } from './card-board.tsx';
+import { DashboardTabs } from './dashboard-tabs.tsx';
+import { Highlights } from './highlights.tsx';
+
+const PERIODS: readonly Period[] = ['today', 7, 30, 90];
 
 type DashboardPageProps = {
-  title: string;
+  dashboards: readonly SavedDashboard[];
+  today: CalendarDay;
   theme: ChartTheme;
   hasDays: boolean;
-  chartsFor: (period: Period) => ChartModel[];
+  cardsFor: (period: Period) => CardModel[];
+  onSave: (dashboards: SavedDashboard[]) => void;
 };
 
 export const DashboardPage = ({
-  title,
+  dashboards,
+  today,
   theme,
   hasDays,
-  chartsFor,
-}: DashboardPageProps): JSX.Element => {
-  const [period, setPeriod] = useState<Period>(30);
-  const charts = chartsFor(period);
+  cardsFor,
+  onSave,
+}: DashboardPageProps): JSX.Element | null => {
+  const [period, setPeriod] = useState<Period>('today');
+  const [opened, setOpened] = useState(0);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Another tab may have deleted the dashboard that was open here.
+  const active = Math.min(opened, dashboards.length - 1);
+  const dashboard = dashboards[active];
 
   if (!hasDays) {
     return (
@@ -31,32 +45,128 @@ export const DashboardPage = ({
     );
   }
 
+  if (!dashboard) {
+    return null;
+  }
+
+  const allCards = cardsFor(period);
+  const cards = dashboard.cards.flatMap((id) => allCards.find((card) => card.id === id) ?? []);
+  const cardIds = cards.map(({ id }) => id);
+  // Not everyone has a watch that measures everything in a preset.
+  const shownCards = isEditing ? cards : cards.filter(({ hasData }) => hasData);
+
+  const change = (changes: Partial<SavedDashboard>): void =>
+    onSave(dashboards.map((other, index) => (index === active ? { ...other, ...changes } : other)));
+
+  const changeCards = (ids: string[]): void => {
+    // Cards of a metric that is off now come back when it is turned on again.
+    const unseen = dashboard.cards.filter((id) => !cardIds.includes(id) && !ids.includes(id));
+    change({ cards: [...ids, ...unseen] });
+  };
+
+  const open = (index: number): void => {
+    setOpened(index);
+    setIsDeleting(false);
+  };
+
+  const remove = (): void => {
+    onSave(dashboards.filter((_, index) => index !== active));
+    open(0);
+  };
+
+  const isToday = period === 'today';
+
   return (
     <>
+      <DashboardTabs
+        dashboards={dashboards}
+        active={active}
+        onOpen={open}
+        onAdd={(added) => {
+          onSave([...dashboards, added]);
+          open(dashboards.length);
+          setIsEditing(true);
+        }}
+      />
       <header class="wristlog-header">
-        <h2>{title}</h2>
-        <div role="group" aria-label="Period">
-          {PERIODS.map((days) => (
-            <button
-              key={days}
-              type="button"
-              class={days === period ? 'mod-cta' : ''}
-              aria-pressed={days === period}
-              onClick={() => setPeriod(days)}
-            >
-              {days} days
-            </button>
-          ))}
+        <div>
+          {isEditing ? (
+            <div class="wristlog-buttons">
+              <input
+                type="text"
+                aria-label="Dashboard name"
+                value={dashboard.name}
+                onChange={({ currentTarget }) =>
+                  change({ name: currentTarget.value.trim() || dashboard.name })
+                }
+              />
+              {dashboards.length > 1 && (
+                <button
+                  type="button"
+                  class={isDeleting ? 'mod-warning' : ''}
+                  onClick={isDeleting ? remove : () => setIsDeleting(true)}
+                >
+                  {isDeleting ? 'Click again to delete' : 'Delete dashboard'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <h2>{dashboard.name}</h2>
+          )}
+          <div class="wristlog-muted">
+            {isToday ? '' : `${formatDay(addDays(today, 1 - period))} – `}
+            {formatDay(today)}
+          </div>
+        </div>
+        <div class="wristlog-buttons">
+          <div class="wristlog-buttons" role="group" aria-label="Period">
+            {PERIODS.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                class={choice === period ? 'mod-cta' : ''}
+                aria-pressed={choice === period}
+                onClick={() => setPeriod(choice)}
+              >
+                {choice === 'today' ? 'Today' : `${choice} days`}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={isEditing}
+            onClick={() => {
+              setIsEditing(!isEditing);
+              setIsDeleting(false);
+            }}
+          >
+            {isEditing ? 'Done' : 'Customize'}
+          </button>
         </div>
       </header>
-      {charts.length === 0 && (
-        <p class="wristlog-empty">The metrics of this dashboard are off in the settings.</p>
+      <Highlights
+        title={isToday ? 'Worth a look' : `What changed in ${period} days`}
+        cards={cards}
+        hint={
+          isToday
+            ? 'This is unusual for you. It is not medical advice.'
+            : `Averages, compared with the ${period} days before.`
+        }
+      />
+      {shownCards.length === 0 && (
+        <p class="wristlog-empty">
+          {isEditing
+            ? 'This dashboard is empty. Add cards from the list below.'
+            : 'There are no cards to show. Press Customize to add some, or turn on their metrics in the settings.'}
+        </p>
       )}
-      <div class="wristlog-cards">
-        {charts.map((model) => (
-          <ChartCard key={model.title} model={model} theme={theme} />
-        ))}
-      </div>
+      <CardBoard
+        cards={shownCards}
+        otherCards={allCards.filter(({ id }) => !cardIds.includes(id))}
+        isEditing={isEditing}
+        theme={theme}
+        onChange={changeCards}
+      />
       <footer class="wristlog-muted">Data source: Garmin</footer>
     </>
   );
