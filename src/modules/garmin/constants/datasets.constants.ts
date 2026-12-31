@@ -42,6 +42,8 @@ const ACTIVITIES_PER_PAGE = 100;
 const DAYS_PER_YEAR = 365;
 /** Garmin's documented limit for sleep and hydration. */
 const DAYS_PER_MONTH = 31;
+/** Known to work with real data. A longer answer could be cut off without an error. */
+const DAYS_OF_WEIGHT = 28;
 
 /** Skips an item without a date, such as a night without data. If none has one, that's an error. */
 const dated = <Item extends object>(
@@ -110,7 +112,7 @@ export const DATASETS: readonly Dataset[] = [
     name: 'weight',
     metrics: ['weight'],
     path: ({ from, to }) => `/weight-service/weight/range/${from}/${to}`,
-    longestPeriod: DAYS_PER_YEAR,
+    longestPeriod: DAYS_OF_WEIGHT,
     split: (response) =>
       dated(weightDays.parse(response).dailyWeightSummaries, (item) => item.summaryDate),
   },

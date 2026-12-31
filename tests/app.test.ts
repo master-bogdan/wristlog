@@ -502,7 +502,20 @@ describe('filling missing days', () => {
     );
 
     expect(rawDays()).toHaveLength(365);
-    expect(forDashboards).toHaveLength(36);
+    expect(forDashboards).toHaveLength(48);
+  });
+
+  it('asks for weight four weeks at a time, because longer answers could be cut off', async () => {
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    await plugin.run('Sync now');
+
+    expect(periods('weight/range')).toEqual([
+      '2026-12-28 2026-12-30',
+      '2026-11-30 2026-12-27',
+      '2026-11-02 2026-11-29',
+      '2026-10-05 2026-11-01',
+      '2026-10-02 2026-10-04',
+    ]);
   });
 
   it('saves a year in parts when Garmin refuses a long period, and tries that only once', async () => {
@@ -511,14 +524,14 @@ describe('filling missing days', () => {
       const [from = '', to = ''] = request.url.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
       const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
 
-      return request.url.includes('weight/range') && days > 28
+      return request.url.includes('hrv/daily') && days > 28
         ? { status: 400, text: '' }
         : answer(request);
     };
     const { plugin } = await startWithKey({ howFarBack: '90' });
     await plugin.run('Sync now');
 
-    expect(periods('weight/range')).toEqual([
+    expect(periods('hrv/daily')).toEqual([
       '2026-12-28 2026-12-30',
       '2026-10-02 2026-12-27',
       '2026-11-30 2026-12-27',

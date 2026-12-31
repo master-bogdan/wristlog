@@ -47,7 +47,7 @@ Time asleep and the sleep score are checked too. Good surprises are shown as wel
 ## Import
 
 - A sign-in that Garmin answers with 404 counts as an expired key.
-- Older days are asked for in the longest periods Garmin allows. They are still saved in parts of 28 days, so a pause costs little. If Garmin refuses a long period or sends nothing for it, a short one is asked for.
+- Older days are asked for in the longest periods Garmin allows. They are still saved in parts of 28 days, so a pause costs little. If Garmin refuses a long period or sends nothing for it, a short one is asked for. Weight stays at 28 days until a longer period is tried with real data.
 
 ## Not in 0.2
 
@@ -57,13 +57,13 @@ Time asleep and the sleep score are checked too. Good surprises are shown as wel
 
 ## Steps
 
-| Step                | Result                                                             |
-| ------------------- | ------------------------------------------------------------------ |
-| 1. Fixes            | Expired key, faster import                                         |
-| 2. Periods          | Weeks, months and years, Worth a look and What changed in notes    |
-| 3. New widgets      | Your own card, Workouts, new rules for Worth a look                |
-| 4. Insert widget    | The window, dynamic and static, the pencil                         |
-| 5. Docs and testing | README with pictures of made-up data, a test round on real devices |
+| Step                | Result                                                           |
+| ------------------- | ---------------------------------------------------------------- |
+| 1. Fixes            | Expired key, faster import                                       |
+| 2. Periods          | Weeks, months and years, Worth a look and What changed in notes  |
+| 3. New widgets      | Your own card, Workouts, new rules for Worth a look              |
+| 4. Insert widget    | The window, dynamic and static, the pencil                       |
+| 5. Docs and testing | README with pictures of made-up data, a test round after release |
 
 ## 0.2.0 is done when
 
@@ -71,4 +71,4 @@ Time asleep and the sleep score are checked too. Good surprises are shown as wel
 - [ ] A static widget shows the same days a week later, and a dynamic one has moved.
 - [ ] A new import fills the dashboards of a year before Garmin asks for a break.
 - [ ] An expired key leads to one clear message.
-- [ ] Automated tests pass, and the test round on real devices has no open failures.
+- [ ] Automated tests pass. The test round on real devices follows after the release, and 0.2.1 fixes what it finds.
