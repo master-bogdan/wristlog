@@ -1,7 +1,10 @@
 import { createNodeResolver, importX } from 'eslint-plugin-import-x';
 import { defineConfig } from 'eslint/config';
 
-/** Which other modules each module may import. Keep in step with docs/architecture.md. */
+/**
+ * Which other modules each module may import. Keep in step with docs/architecture.md.
+ * @type {Record<string, string[]>}
+ */
 const ALLOWED_MODULES = {
   metrics: [],
   garmin: ['metrics'],
@@ -12,6 +15,7 @@ const ALLOWED_MODULES = {
 };
 
 const COMMON_ENTRY = './common/index.ts';
+/** @param {string[]} names */
 const moduleEntries = (names) => names.map((name) => `./modules/${name}/index.ts`);
 
 const moduleZones = Object.entries(ALLOWED_MODULES).map(([name, allowed]) => ({

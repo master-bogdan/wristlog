@@ -34,13 +34,6 @@
     "version": "node version-bump.mjs",
     "release": "npm version --no-git-tag-version --ignore-scripts=false"
   },
-  "lint-staged": {
-    "*.{ts,tsx,js,mjs}": [
-      "eslint --fix --max-warnings 0",
-      "prettier --write"
-    ],
-    "*.{css,json,md,yml}": "prettier --write"
-  },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
@@ -55,7 +48,6 @@
     "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "knip": "6.58.0",
-    "lint-staged": "17.7.1",
     "obsidian": "1.13.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
