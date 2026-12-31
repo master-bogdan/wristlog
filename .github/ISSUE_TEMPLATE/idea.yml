@@ -1,0 +1,15 @@
+name: Idea
+description: Something Wristlog should do, or do better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out your Garmin key and your health data, also in screenshots.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is missing or confusing?
+      description: What did you want to do or see? An example helps.
+    validations:
+      required: true
