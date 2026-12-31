@@ -5,6 +5,7 @@ import {
   type SettingDefinitionItem,
 } from 'obsidian';
 
+import type { HelpLinks } from '#common';
 import { isMetricOn, METRICS } from '#modules/metrics';
 
 import {
@@ -46,15 +47,17 @@ const intervalLabel = (hours: number): string => {
   return hours === 1 ? 'Every hour' : `Every ${hours} hours`;
 };
 
-type SettingTabInput = { store: SettingsStore; syncNow: () => Promise<void> };
+type SettingTabInput = { store: SettingsStore; links: HelpLinks; syncNow: () => Promise<void> };
 
 export class WristlogSettingTab extends PluginSettingTab {
   readonly #store: SettingsStore;
+  readonly #links: HelpLinks;
   readonly #syncNow: () => Promise<void>;
 
-  constructor(plugin: Plugin, { store, syncNow }: SettingTabInput) {
+  constructor(plugin: Plugin, { store, links, syncNow }: SettingTabInput) {
     super(plugin.app, plugin);
     this.#store = store;
+    this.#links = links;
     this.#syncNow = syncNow;
   }
 
@@ -135,6 +138,32 @@ export class WristlogSettingTab extends PluginSettingTab {
           control: { type: 'toggle' as const, key: id },
         })),
       })),
+      {
+        type: 'group',
+        heading: 'Help',
+        items: [
+          {
+            name: 'Report a bug',
+            desc: 'Opens a form on GitHub with your versions filled in. Issues are public, so leave out your key and your health data.',
+            render: (setting) => {
+              setting.addButton((button) =>
+                button
+                  .setButtonText('Report a bug')
+                  .onClick(() => window.open(this.#links.reportBug)),
+              );
+            },
+          },
+          {
+            name: 'Contact',
+            desc: 'Opens the website of the person who makes Wristlog.',
+            render: (setting) => {
+              setting.addButton((button) =>
+                button.setButtonText('Contact').onClick(() => window.open(this.#links.contact)),
+              );
+            },
+          },
+        ],
+      },
     ];
   }
 

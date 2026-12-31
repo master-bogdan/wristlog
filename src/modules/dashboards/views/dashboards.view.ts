@@ -1,7 +1,7 @@
 import { ItemView, type WorkspaceLeaf } from 'obsidian';
 import { h, render } from 'preact';
 
-import { addDays, type CalendarDay, type DayRange } from '#common';
+import { addDays, type CalendarDay, type DayRange, type HelpLinks } from '#common';
 import type { MetricId } from '#modules/metrics';
 
 import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
@@ -21,6 +21,7 @@ type Preferences = {
 };
 
 export type DashboardSource = {
+  links: HelpLinks;
   readDays: (range: DayRange) => Promise<DaysByDate>;
   preferences: () => Preferences;
   /** The new dashboards must be part of the preferences as soon as this returns. */
@@ -81,6 +82,7 @@ export class DashboardsView extends ItemView {
     render(
       h(DashboardPage, {
         dashboards: hasOwn ? dashboards : FIRST_DASHBOARDS,
+        links: this.#source.links,
         today: loaded.today,
         theme: this.#readTheme(),
         hasDays: Object.keys(loaded.days).length > 0,

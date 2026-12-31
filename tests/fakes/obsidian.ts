@@ -58,6 +58,9 @@ export const requestUrl = (request: Request): Promise<Response> => {
   });
 };
 
+export const apiVersion = '1.16.2';
+export const Platform = { isMacOS: false, isWin: false, isLinux: true };
+
 export const normalizePath = (path: string): string => path.replace(/\/+/g, '/');
 
 /** The few parts of Obsidian's element helpers that messages use. */
@@ -182,7 +185,7 @@ export abstract class PluginSettingTab {
     // The fake reads the definitions again each time, so there is nothing to refresh.
   }
 
-  /** Buttons the person can see now. */
+  /** The buttons that come and go, when the person can see them now. */
   buttons(): string[] {
     return this.getSettingDefinitions()
       .filter(({ visible }) => visible?.())
@@ -190,14 +193,16 @@ export abstract class PluginSettingTab {
   }
 
   async press(name: string): Promise<void> {
-    if (!this.buttons().includes(name)) {
+    const item = this.getSettingDefinitions()
+      .flatMap((other) => other.items ?? [other])
+      .find((other) => other.name === name && other.visible?.() !== false);
+
+    if (!item?.render) {
       throw new Error(`There is no button "${name}".`);
     }
 
     const setting = new Setting();
-    this.getSettingDefinitions()
-      .find((item) => item.name === name)
-      ?.render?.(setting);
+    item.render(setting);
     await setting.button.press();
   }
 
@@ -311,6 +316,7 @@ export class Plugin {
   readonly #commands = new Map<string, () => Promise<void>>();
   readonly #whenReady: (() => void)[] = [];
   readonly #whenUnloaded: (() => void)[] = [];
+  readonly manifest = { version: '0.1.0' };
   saved: unknown = null;
 
   onload(): Promise<void> {

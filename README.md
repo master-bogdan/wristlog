@@ -16,6 +16,12 @@ Import your Garmin data into your Obsidian vault.
 Wristlog only reads from Garmin. It never changes your Garmin data, and it has no tracking and no
 server. See [SECURITY.md](SECURITY.md).
 
+## Help
+
+[Report a bug](https://github.com/master-bogdan/wristlog/issues/new?template=bug.yml) or
+[contact me](https://master-bogdan.github.io/). Issues are public, so leave out your Garmin key and
+your health data.
+
 ## Documentation
 
 - [v1 spec](docs/spec.md)
