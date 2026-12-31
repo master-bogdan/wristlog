@@ -1,7 +1,7 @@
 import { ItemView, type WorkspaceLeaf } from 'obsidian';
 import { h, render } from 'preact';
 
-import { addDays, type CalendarDay, type DayRange, type HelpLinks } from '#common';
+import { addDays, type CalendarDay, currentDay, type DayRange, type HelpLinks } from '#common';
 import type { MetricId } from '#modules/metrics';
 
 import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
@@ -65,8 +65,7 @@ export class DashboardsView extends ItemView {
 
   async #load(): Promise<void> {
     try {
-      // "sv-SE" writes the day where the person is now as YYYY-MM-DD.
-      const today: CalendarDay = new Date().toLocaleDateString('sv-SE');
+      const today = currentDay();
       const from = addDays(today, 1 - DAYS_LOADED);
       this.#show({ today, days: await this.#source.readDays({ from, to: today }) });
     } catch (error) {

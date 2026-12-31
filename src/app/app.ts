@@ -10,6 +10,7 @@ import { createSync } from '#modules/sync';
 import { helpLinks } from './help-links.ts';
 import { registerDashboards } from './register-dashboards.ts';
 import { registerSync } from './register-sync.ts';
+import { watchChanges } from './watch-changes.ts';
 
 /**
  * The only place where modules meet Obsidian and each other: build what a module needs, then pass
@@ -50,6 +51,11 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
 
   const syncNow = registerSync(plugin, { sync, settings, readKey, onFinished: announceChange });
   plugin.addSettingTab(new WristlogSettingTab(plugin, { store: settings, links, syncNow }));
+  watchChanges(plugin, {
+    dataFolder,
+    reloadSettings: settings.reload,
+    onChange: announceChange,
+  });
   registerDashboards(plugin, {
     links,
     readDays: dailyValues.readDays,

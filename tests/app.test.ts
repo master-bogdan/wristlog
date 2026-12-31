@@ -910,6 +910,52 @@ describe('dashboards', () => {
     expect(titles(dashboard)).toEqual(['VO2 max, cycling', 'Steps']);
   });
 
+  describe('on a second device', () => {
+    const sleepOf = (minutes: number): string =>
+      JSON.stringify({ schemaVersion: 1, days: { '2026-12-30': { sleepMinutes: minutes } } });
+    const openSecond = async (): Promise<Started & { dashboard: HTMLElement }> => {
+      world.files.set(DAILY, sleepOf(420));
+      // The settings arrive through Obsidian Sync, but the key never does.
+      world.secrets.clear();
+      const started = await startWithKey();
+      started.plugin.layoutReady();
+
+      return { ...started, dashboard: await open(started.plugin) };
+    };
+
+    it('shows data that another device imported, without asking Garmin', async () => {
+      const { plugin, dashboard } = await openSecond();
+      expect(cardOf(dashboard, 'Sleep').textContent).toContain('7 h 0 min');
+
+      plugin.receiveFile(DAILY, sleepOf(480));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(cardOf(dashboard, 'Sleep').textContent).toContain('8 h 0 min');
+      expect(world.requests).toEqual([]);
+    });
+
+    it('takes over dashboards that were changed there instead of overwriting them', async () => {
+      const { plugin, page, dashboard } = await openSecond();
+      const dashboards = [{ name: 'From Linux', cards: ['sleep'] }];
+      plugin.saved = { ...Object(plugin.saved), dashboards };
+      await plugin.onExternalSettingsChange?.();
+      await settle();
+      expect(tabs(dashboard)).toEqual(['From Linux', '+ New']);
+
+      await page.change('Units', 'imperial');
+      expect(savedCards(plugin)).toEqual(dashboards);
+    });
+
+    it('moves on when a new day starts', async () => {
+      const { dashboard } = await openSecond();
+      expect(dashboard.querySelector('header')?.textContent).toContain('Dec 30');
+
+      await vi.advanceTimersByTimeAsync(24 * HOUR);
+
+      expect(dashboard.querySelector('header')?.textContent).toContain('Dec 31');
+    });
+  });
+
   it('opens only one tab', async () => {
     const { plugin } = await startWithKey();
     await open(plugin);
