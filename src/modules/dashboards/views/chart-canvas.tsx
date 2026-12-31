@@ -48,7 +48,10 @@ export const ChartCanvas = ({ model, theme, description }: ChartCanvasProps): JS
 
   return (
     <div class={model.isSmall ? 'wristlog-chart wristlog-small' : 'wristlog-chart'}>
-      <canvas ref={canvas} role="img" aria-label={description} />
+      <canvas ref={canvas}>
+        {/* For screen readers. Obsidian would show an aria-label as a tooltip over the chart. */}
+        {description}
+      </canvas>
     </div>
   );
 };

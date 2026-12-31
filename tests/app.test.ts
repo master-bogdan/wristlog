@@ -777,6 +777,14 @@ describe('dashboards', () => {
     expect(rows(dashboard, 'Distance')).toContainEqual(['Dec 28', '3.1 mi']);
   });
 
+  it('describes a chart without an aria-label, which Obsidian shows as a tooltip over it', async () => {
+    const { dashboard } = await openWithData();
+    const chart = cardOf(dashboard, 'Steps').querySelector('canvas');
+
+    expect(chart?.textContent).toBe('Steps. So far today: 0');
+    expect(chart?.closest('[aria-label]')).toBeNull();
+  });
+
   it('shows the numbers of every day in a week', async () => {
     const { dashboard } = await openWithData();
     await press(dashboard, '7 days');
