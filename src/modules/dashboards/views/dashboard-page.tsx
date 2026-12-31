@@ -5,6 +5,7 @@ import { addDays, type CalendarDay, type HelpLinks } from '#common';
 
 import type { ChartTheme } from '../services/chart-config.service.ts';
 import type { CardModel, Period, SavedDashboard } from '../types/card.types.ts';
+import type { HighlightEntry } from '../types/widget.types.ts';
 import { formatDay } from '../utils/formats.utils.ts';
 import { CardBoard } from './card-board.tsx';
 import { DashboardTabs } from './dashboard-tabs.tsx';
@@ -19,6 +20,8 @@ type DashboardPageProps = {
   theme: ChartTheme;
   hasDays: boolean;
   cardsFor: (period: Period) => CardModel[];
+  /** What stands out on the given cards. */
+  highlightsFor: (period: Period, cards: CardModel[]) => HighlightEntry[];
   onSave: (dashboards: SavedDashboard[]) => void;
 };
 
@@ -29,6 +32,7 @@ export const DashboardPage = ({
   theme,
   hasDays,
   cardsFor,
+  highlightsFor,
   onSave,
 }: DashboardPageProps): JSX.Element | null => {
   const [period, setPeriod] = useState<Period>('today');
@@ -77,6 +81,7 @@ export const DashboardPage = ({
   };
 
   const isToday = period === 'today';
+  const highlights = highlightsFor(period, cards);
 
   return (
     <>
@@ -146,15 +151,17 @@ export const DashboardPage = ({
           </button>
         </div>
       </header>
-      <Highlights
-        title={isToday ? 'Worth a look' : `What changed in ${period} days`}
-        cards={cards}
-        hint={
-          isToday
-            ? 'This is unusual for you. It is not medical advice.'
-            : `Averages, compared with the ${period} days before.`
-        }
-      />
+      {highlights.length > 0 && (
+        <Highlights
+          title={isToday ? 'Worth a look' : `What changed in ${period} days`}
+          entries={highlights}
+          hint={
+            isToday
+              ? 'This is unusual for you. It is not medical advice.'
+              : `Averages, compared with the ${period} days before.`
+          }
+        />
+      )}
       {shownCards.length === 0 && (
         <p class="wristlog-empty">
           {isEditing

@@ -21,9 +21,13 @@ _All pictures show made-up data._
 
 ![A steps card being dragged to another place on a dashboard](docs/images/customize.png)
 
-**Put cards in your notes.** Run the command **Insert card**, or write a small code block. With a date, a daily note keeps the numbers of its own day. See [Cards in notes](docs/cards-in-notes.md).
+**Put widgets in any note.** Show a card with the values you pick, your workouts, or what is unusual right now. A widget can move with time or always show the same days.
 
-![A note with a sleep card and a training card between the text](docs/images/note.png)
+![A training plan with a card of four chosen values and a list of workouts between the text](docs/images/note.png)
+
+Run the command **Insert widget** and see it before you insert it. More in [Widgets in notes](docs/widgets-in-notes.md).
+
+![The window with all widgets on the left, and the chosen one with its options on the right](docs/images/insert-widget.png)
 
 ## Before you start
 
@@ -102,7 +106,7 @@ More in [SECURITY.md](SECURITY.md).
 ## Documentation
 
 - [Data format](docs/data-format.md)
-- [Cards in notes](docs/cards-in-notes.md)
+- [Widgets in notes](docs/widgets-in-notes.md)
 - [v1 spec](docs/spec.md)
 - [Architecture](docs/architecture.md) and [decision records](docs/adr)
 - [Glossary](GLOSSARY.md)

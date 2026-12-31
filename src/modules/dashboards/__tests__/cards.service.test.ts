@@ -50,7 +50,7 @@ describe('today', () => {
     expect(card('restingHeartRate', restingHeartRate(0))).toMatchObject({
       figures: [{ label: 'Today', value: '50 bpm' }],
       note: { text: '✓ In your usual 50–53 bpm', isUnwanted: false },
-      highlight: null,
+      change: null,
     });
     expect(card('restingHeartRate', restingHeartRate(1)).note).toEqual({
       text: '▲ Above your usual 50–53 bpm',
@@ -59,31 +59,9 @@ describe('today', () => {
   });
 
   it('does not warn about the good direction', () => {
-    const { note, highlight } = card('restingHeartRate', restingHeartRate(3, 40));
+    const { note } = card('restingHeartRate', restingHeartRate(3, 40));
 
     expect(note).toEqual({ text: '▼ Below your usual 50–53 bpm', isUnwanted: false });
-    expect(highlight).toBeNull();
-  });
-
-  it('points something out only from the second day in a row', () => {
-    expect(card('restingHeartRate', restingHeartRate(1)).highlight).toBeNull();
-    expect(card('restingHeartRate', restingHeartRate(2)).highlight).toEqual({
-      text: '60 bpm, above your usual 50–53 bpm, 2 days in a row',
-      direction: 'up',
-      isUnwanted: true,
-    });
-  });
-
-  it("uses Garmin's own range when there is one", () => {
-    const days = daysAgo(2, () => ({
-      overnightHrv: 40,
-      lowestBalancedHrv: 50,
-      highestBalancedHrv: 70,
-    }));
-
-    expect(card('hrv', days).highlight?.text).toBe(
-      '40 ms, below your usual 50–70 ms, 2 days in a row',
-    );
   });
 
   it('does not judge a day that is not over', () => {
@@ -92,16 +70,7 @@ describe('today', () => {
     expect(card('stress', days)).toMatchObject({
       figures: [{ label: 'So far today', value: '80' }],
       note: { text: 'Usually 30–33 for a whole day', isUnwanted: false },
-      highlight: { text: '80 yesterday, above your usual 30–33, 2 days in a row' },
     });
-  });
-
-  it('forgets a streak that ended', () => {
-    const days = daysAgo(80, (ago) => ({
-      restingHeartRate: ago > 0 && ago < 5 ? 60 : 50 + (ago % 4),
-    }));
-
-    expect(card('restingHeartRate', days).highlight).toBeNull();
   });
 
   it('says how much is left to a goal', () => {
@@ -207,8 +176,8 @@ describe('a period', () => {
     expect(compared(twoMonths(50.9, 50)).value).toBe('→ About the same');
   });
 
-  it('names the change in the highlights', () => {
-    expect(card('restingHeartRate', twoMonths(53, 50), { period: 30 }).highlight).toEqual({
+  it('says how the average changed', () => {
+    expect(card('restingHeartRate', twoMonths(53, 50), { period: 30 }).change).toEqual({
       text: '53 bpm on average, 3 bpm more than before',
       direction: 'up',
       isUnwanted: true,

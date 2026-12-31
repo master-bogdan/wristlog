@@ -15,6 +15,8 @@ export type Dataset = {
   metrics: readonly MetricId[];
   /** `skip` is the number of items already read, for data that comes in pages. */
   path: (range: DayRange, skip: number) => string;
+  /** The most days to ask for at once. */
+  longestPeriod: number;
   /** Garmin sends an empty list when there is nothing, so no answer at all is a failure. */
   isAlwaysAnswered?: boolean;
   /** Set when an answer holds at most this many items. */
@@ -37,6 +39,11 @@ const vo2MaxDays = z.array(z.looseObject({ generic: sportEstimate, cycling: spor
 const activities = z.array(z.looseObject({ startTimeLocal: date }));
 
 const ACTIVITIES_PER_PAGE = 100;
+const DAYS_PER_YEAR = 365;
+/** Garmin's documented limit for sleep and hydration. */
+const DAYS_PER_MONTH = 31;
+/** Known to work with real data. A longer answer could be cut off without an error. */
+const DAYS_OF_WEIGHT = 28;
 
 /** Skips an item without a date, such as a night without data. If none has one, that's an error. */
 const dated = <Item extends object>(
@@ -72,6 +79,7 @@ export const DATASETS: readonly Dataset[] = [
     ],
     path: ({ from, to }) =>
       `/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${to}`,
+    longestPeriod: DAYS_PER_YEAR,
     split: (response) => dated(summaries.parse(response).data, (item) => item.calendarDate),
   },
   {
@@ -80,6 +88,7 @@ export const DATASETS: readonly Dataset[] = [
     metrics: ['sleep', 'sleepNeed', 'heartRate', 'bloodOxygen', 'respiration'],
     path: ({ from, to }) =>
       `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${from}&endDate=${to}`,
+    longestPeriod: DAYS_PER_MONTH,
     split: (response) => dated(byCalendarDate.parse(response), (item) => item.calendarDate),
   },
   {
@@ -87,6 +96,7 @@ export const DATASETS: readonly Dataset[] = [
     name: 'heart rate variability',
     metrics: ['hrv'],
     path: ({ from, to }) => `/hrv-service/hrv/daily/${from}/${to}`,
+    longestPeriod: DAYS_PER_YEAR,
     split: (response) => dated(hrvDays.parse(response).hrvSummaries, (item) => item.calendarDate),
   },
   {
@@ -94,6 +104,7 @@ export const DATASETS: readonly Dataset[] = [
     name: 'hydration',
     metrics: ['hydration'],
     path: ({ from, to }) => `/usersummary-service/stats/hydration/daily/${from}/${to}`,
+    longestPeriod: DAYS_PER_MONTH,
     split: (response) => dated(byCalendarDate.parse(response), (item) => item.calendarDate),
   },
   {
@@ -101,6 +112,7 @@ export const DATASETS: readonly Dataset[] = [
     name: 'weight',
     metrics: ['weight'],
     path: ({ from, to }) => `/weight-service/weight/range/${from}/${to}`,
+    longestPeriod: DAYS_OF_WEIGHT,
     split: (response) =>
       dated(weightDays.parse(response).dailyWeightSummaries, (item) => item.summaryDate),
   },
@@ -109,6 +121,7 @@ export const DATASETS: readonly Dataset[] = [
     name: 'VO2 max',
     metrics: ['vo2Max'],
     path: ({ from, to }) => `/metrics-service/metrics/maxmet/daily/${from}/${to}`,
+    longestPeriod: DAYS_PER_YEAR,
     split: (response) =>
       dated(
         vo2MaxDays.parse(response),
@@ -123,6 +136,7 @@ export const DATASETS: readonly Dataset[] = [
     pageSize: ACTIVITIES_PER_PAGE,
     path: ({ from, to }, skip) =>
       `/activitylist-service/activities/search/activities?start=${skip}&limit=${ACTIVITIES_PER_PAGE}&startDate=${from}&endDate=${to}`,
+    longestPeriod: DAYS_PER_YEAR,
     // The start is written as "2026-12-29 07:30:00", so its first part is the day.
     split: (response) =>
       dated(activities.parse(response), (item) => item.startTimeLocal?.slice(0, 10)),

@@ -9,9 +9,10 @@ import { createDailyValuesRepository, createRawDataRepository } from '#modules/s
 import { createSync } from '#modules/sync';
 
 import { helpLinks } from './help-links.ts';
-import { registerCards } from './register-cards.ts';
+
 import { registerDashboards } from './register-dashboards.ts';
 import { registerSync } from './register-sync.ts';
+import { registerWidgets } from './register-widgets.ts';
 import { watchChanges } from './watch-changes.ts';
 
 /**
@@ -74,5 +75,5 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
     },
   };
   registerDashboards(plugin, source);
-  registerCards(plugin, source);
+  registerWidgets(plugin, source);
 };

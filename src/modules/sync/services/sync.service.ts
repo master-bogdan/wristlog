@@ -1,8 +1,8 @@
 import { addDays, type CalendarDay, type DayRange, daysIn } from '#common';
 import {
   activityIds,
+  createDaysReader,
   createDetailsReader,
-  fetchDays,
   type GarminConnection,
   DETAIL_METRICS,
   isDetailProblem,
@@ -13,7 +13,7 @@ import type { DailyValues, MetricId } from '#modules/metrics';
 import type { DailyValuesRepository, RawDataRepository, RawDay } from '#modules/storage';
 
 import {
-  DAYS_PER_REQUEST,
+  DAYS_PER_PART,
   EARLIEST_DAY,
   EMPTY_DAYS_BEFORE_STOP,
   REFRESHED_DAYS,
@@ -86,6 +86,7 @@ export const createSync = ({
   return {
     syncDays: async ({ today, signal, onProgress }) => {
       const { read, downloadActivity } = await connect();
+      const readDays = createDaysReader(read);
       const readDetails = createDetailsReader(read, today);
       const problems = new Set<string>();
       const changedMonths = new Set<string>();
@@ -102,10 +103,10 @@ export const createSync = ({
         rawDay.failed?.forEach((problem) => problems.add(problem));
       };
 
-      const importDays = async (range: DayRange): Promise<void> => {
+      const importDays = async (range: DayRange, oldest = range.from): Promise<void> => {
         const chosen = metrics();
         const metricsOfDays = chosen.filter((metric) => !DETAIL_METRICS.includes(metric));
-        const days = await fetchDays({ read, metrics: metricsOfDays, range });
+        const days = await readDays({ metrics: metricsOfDays, range, oldest });
 
         if (signal.aborted) {
           return;
@@ -163,8 +164,25 @@ export const createSync = ({
         }
       };
 
+      const oldestDay = (): CalendarDay =>
+        daysBack() === Infinity ? EARLIEST_DAY : addDays(today, 1 - daysBack());
+
+      /** So that nothing older is asked for than what is needed. */
+      const oldestMissingDay = async (): Promise<CalendarDay> => {
+        for (let day = oldestDay(); day < firstRecentDay; day = addDays(day, 1)) {
+          const saved = await rawData.read(day);
+
+          if (!saved || !isComplete({ saved, stage: 'days', metrics: metrics(), today })) {
+            return day;
+          }
+        }
+
+        return firstRecentDay;
+      };
+
       const fillDays = async (): Promise<void> => {
         let emptyDays = 0;
+        let oldestMissing: CalendarDay | null = null;
 
         for (let done = REFRESHED_DAYS; done < daysBack() && !signal.aborted; done += 1) {
           const day = addDays(today, -done);
@@ -178,8 +196,9 @@ export const createSync = ({
 
           if (!saved || !isComplete({ saved, stage: 'days', metrics: metrics(), today })) {
             onProgress({ stage: 'days', daysDone: done });
-            const oldest = Math.min(daysBack(), done + DAYS_PER_REQUEST) - 1;
-            await importDays({ from: addDays(today, -oldest), to: day });
+            const oldest = Math.min(daysBack(), done + DAYS_PER_PART) - 1;
+            oldestMissing ??= await oldestMissingDay();
+            await importDays({ from: addDays(today, -oldest), to: day }, oldestMissing);
             await buildChangedMonths();
             saved = await rawData.read(day);
           }
@@ -189,7 +208,7 @@ export const createSync = ({
       };
 
       const fillDetails = async (): Promise<void> => {
-        const oldest = daysBack() === Infinity ? EARLIEST_DAY : addDays(today, 1 - daysBack());
+        const oldest = oldestDay();
         const olderDays = (await rawData.days())
           .filter((day) => oldest <= day && day < firstRecentDay)
           .reverse();

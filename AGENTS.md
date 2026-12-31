@@ -8,6 +8,7 @@ An Obsidian desktop plugin that imports a person's own Garmin data into their va
 - [docs/twelve-factor.md](docs/twelve-factor.md): how config, dependencies and shutdown work here
 - [GLOSSARY.md](GLOSSARY.md): use these words in names, settings and docs
 - [docs/spec.md](docs/spec.md): what v1 does and doesn't do
+- [docs/spec-0.2.md](docs/spec-0.2.md): what 0.2 adds
 - [docs/adr/](docs/adr): decisions already made. Don't reopen one without asking.
 
 ## Rules

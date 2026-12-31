@@ -11,6 +11,14 @@ const shortDay = new Intl.DateTimeFormat(undefined, {
 export const formatDay = (day: CalendarDay): string =>
   shortDay.format(new Date(`${day}T00:00:00Z`));
 
+/** The first and the last day of a period, with the year when it isn't the current one. */
+export const formatDays = (first: CalendarDay, last: CalendarDay, today: CalendarDay): string => {
+  const days = first === last ? formatDay(last) : `${formatDay(first)} – ${formatDay(last)}`;
+  const year = last.slice(0, 4);
+
+  return year === today.slice(0, 4) ? days : `${days}, ${year}`;
+};
+
 export const formatWhole = (value: number): string => Math.round(value).toLocaleString();
 
 export const formatDecimal = (value: number): string =>

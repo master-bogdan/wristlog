@@ -83,10 +83,14 @@
   background-color: color-mix(in srgb, var(--wristlog-warning) 8%, transparent);
 }
 
-.wristlog-highlights ul {
-  margin: var(--size-4-1) 0;
+.wristlog-view .wristlog-highlights :is(ul, li) {
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.wristlog-view .wristlog-highlights ul {
+  margin-block: var(--size-4-1);
 }
 
 /* Obsidian's styles for the text of a note are stronger than a single class. */
@@ -287,4 +291,482 @@
 .wristlog-empty {
   color: var(--text-muted);
   text-align: center;
+}
+
+/* Widgets in notes */
+
+.wristlog-in-note :is(.wristlog-card, .wristlog-highlights) {
+  margin-bottom: 0;
+}
+
+.wristlog-view :is(dl, dt, dd) {
+  margin-block: 0;
+}
+
+.wristlog-icon {
+  display: inline-flex;
+}
+
+.wristlog-icon svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
+}
+
+.wristlog-when {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.wristlog-static {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  padding: 1px var(--size-4-2);
+  border-radius: 99px;
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.wristlog-static .wristlog-icon svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.wristlog-edit {
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-1);
+  background: none;
+  box-shadow: none;
+}
+
+/* While a note is edited, Obsidian puts its own button in this corner. */
+.markdown-source-view .wristlog-when {
+  margin-inline-end: var(--size-4-6);
+}
+
+.wristlog-view .wristlog-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: var(--size-4-4) 0;
+  margin-top: var(--size-4-3);
+}
+
+.wristlog-tiles > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: var(--size-4-4);
+  border-inline-start: 1px solid var(--background-modifier-border);
+}
+
+.wristlog-tiles > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.wristlog-tiles dt {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-normal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wristlog-tiles dd {
+  margin: 0;
+  font-size: var(--h2-size);
+  font-weight: var(--font-semibold);
+  line-height: 1.25;
+}
+
+/* Charts of one row are on one line, however long the text is. */
+.wristlog-tiles .wristlog-small-chart {
+  margin-top: auto;
+  padding-top: var(--size-4-2);
+}
+
+.wristlog-small-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: var(--wristlog-blue);
+}
+
+.wristlog-stroke {
+  fill: none;
+  stroke: var(--wristlog-blue);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.wristlog-area {
+  opacity: 0.1;
+}
+
+.wristlog-nothing {
+  opacity: 0.3;
+}
+
+.wristlog-small-chart circle {
+  stroke: var(--background-primary);
+  stroke-width: 1.5;
+}
+
+.wristlog-view :is(.wristlog-sports, .wristlog-workouts) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wristlog-view :is(.wristlog-sports, .wristlog-workouts) li {
+  margin: 0;
+}
+
+.wristlog-view .wristlog-sports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-block: var(--size-4-2);
+}
+
+.wristlog-sports li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--size-4-2) var(--size-4-3);
+  border-radius: var(--radius-m);
+  background-color: var(--background-secondary);
+}
+
+.wristlog-sports li > span,
+.wristlog-workouts li > span {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.wristlog-sports li > span {
+  /* Below the name, not below its color. */
+  padding-inline-start: 18px;
+}
+
+.wristlog-view :is(.wristlog-sports, .wristlog-workouts) strong {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-medium);
+}
+
+.wristlog-view .wristlog-workouts li {
+  display: grid;
+  grid-template-columns: 4em 1fr 6.5em 5em 5em;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding-block: var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.wristlog-view .wristlog-workouts li:last-child {
+  border-bottom: 0;
+}
+
+.wristlog-workouts strong {
+  font-weight: var(--font-medium);
+}
+
+.wristlog-workouts li > span:nth-child(n + 3) {
+  text-align: end;
+}
+
+.wristlog-key {
+  flex-shrink: 0;
+}
+
+.wristlog-link {
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-accent);
+}
+
+/* The window for widgets */
+
+.modal.wristlog-window {
+  width: min(1060px, 94vw);
+  max-width: none;
+}
+
+.wristlog-window .modal-content {
+  overflow: hidden;
+}
+
+.wristlog-panes {
+  display: grid;
+  grid-template-columns: 264px 1fr;
+  height: min(620px, 70vh);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.wristlog-panes aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-end: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+}
+
+.wristlog-panes aside > input {
+  margin: var(--size-4-2);
+}
+
+.wristlog-list {
+  overflow: auto;
+  padding: 0 var(--size-4-2) var(--size-4-2);
+}
+
+.wristlog-window h4 {
+  margin: var(--size-4-2) 0 var(--size-4-1);
+  padding-inline: var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.wristlog-list button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--size-4-3);
+  width: 100%;
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  background: none;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+}
+
+.wristlog-list button:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.wristlog-list button[aria-pressed='true'],
+.wristlog-choices .wristlog-chosen {
+  background-color: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+}
+
+.wristlog-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wristlog-name strong {
+  font-weight: var(--font-medium);
+}
+
+.wristlog-name small {
+  color: var(--text-muted);
+}
+
+.wristlog-list .wristlog-small-chart {
+  flex: none;
+  width: 70px;
+}
+
+.wristlog-chosen-widget {
+  min-width: 0;
+  overflow: auto;
+}
+
+.wristlog-stage {
+  display: grid;
+  align-items: center;
+  min-height: 220px;
+  margin-bottom: var(--size-4-2);
+  padding: var(--size-4-4) var(--size-4-6);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.wristlog-stage .wristlog-highlights {
+  margin-bottom: 0;
+}
+
+.wristlog-field {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: var(--size-4-3);
+  padding: var(--size-4-2) var(--size-4-6);
+}
+
+.wristlog-field > .wristlog-muted {
+  padding-top: var(--size-4-1);
+}
+
+.wristlog-pills,
+.wristlog-chips,
+.wristlog-values section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+}
+
+:is(.wristlog-pills, .wristlog-chips, .wristlog-values section) button {
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-3);
+  border-radius: 99px;
+  background-color: var(--background-modifier-hover);
+  box-shadow: none;
+}
+
+:is(.wristlog-pills, .wristlog-values section) button[aria-pressed='true'] {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.wristlog-chips .wristlog-icon svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.wristlog-chips .wristlog-add {
+  border: 1px dashed var(--text-muted);
+  background: none;
+}
+
+.wristlog-values {
+  margin-top: var(--size-4-2);
+  padding: var(--size-4-2);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.wristlog-values > input {
+  width: 100%;
+}
+
+.wristlog-values > div {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.wristlog-values h4 {
+  flex-basis: 100%;
+  padding: 0;
+}
+
+.wristlog-window .wristlog-buttons label {
+  display: flex;
+  align-items: center;
+  font-size: var(--font-ui-small);
+}
+
+.wristlog-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--size-4-2);
+}
+
+.wristlog-choices > div {
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+.wristlog-choices > div > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+}
+
+.wristlog-time {
+  width: 150px;
+  height: 30px;
+  fill: none;
+  stroke: var(--interactive-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.wristlog-time line {
+  stroke: var(--text-faint);
+}
+
+.wristlog-time rect {
+  fill: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+
+.wristlog-time .wristlog-before {
+  fill: none;
+  stroke-dasharray: 3 3;
+}
+
+.wristlog-time circle {
+  fill: var(--interactive-accent);
+}
+
+.wristlog-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  margin-top: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.wristlog-stepper > span {
+  min-width: 120px;
+  text-align: center;
+}
+
+@container (max-width: 480px) {
+  .wristlog-view .wristlog-workouts li {
+    grid-template-columns: 4em 1fr 5em;
+  }
+
+  .wristlog-workouts li > span:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+.wristlog-in-note {
+  container-type: inline-size;
+}
+
+@media (max-width: 760px) {
+  .wristlog-panes {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+
+  .wristlog-panes aside {
+    max-height: 200px;
+  }
+
+  .wristlog-chosen-widget {
+    overflow: visible;
+  }
+
+  .wristlog-choices {
+    grid-template-columns: 1fr;
+  }
 }

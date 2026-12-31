@@ -1,7 +1,7 @@
 {
   "id": "wristlog",
   "name": "Wristlog",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "minAppVersion": "1.13.0",
   "description": "Import your Garmin data and see it in dashboards and notes.",
   "author": "Bogdan Shchavinskyi",

@@ -33,8 +33,20 @@ A named list of **Cards** that a person can change.
 _Avoid_: Report, page, view
 
 **Card**:
-Shows one kind of value, with its number and chart. The same card can be on several **Dashboards** and in notes.
-_Avoid_: Widget, tile, block
+Shows one kind of value, with its number and chart. The same card can be on several **Dashboards** and, as a **Widget**, in notes.
+_Avoid_: Tile, block
+
+**Widget**:
+Anything a person can insert into a note: a **Card**, a card with values they pick, a list of workouts, or what Wristlog points out. Dashboards have cards, notes have widgets.
+_Avoid_: Block, embed
+
+**Dynamic**:
+A **Widget** that moves with time, such as the last 7 days.
+_Avoid_: Live, automatic
+
+**Static**:
+A **Widget** that always shows the same days.
+_Avoid_: Fixed, frozen, snapshot
 
 **Preset**:
 A ready list of **Cards** to start a **Dashboard** from. Later changes to either don't affect the other.

@@ -5,8 +5,12 @@ import type { CardDefinition, DaysByDate, Period, Units, ValueOf } from '../type
 import type { Values } from '../types/chart.types.ts';
 import { type Range, sideOf, usualRange } from './usual-range.service.ts';
 
-/** The longest period and the same number of days before it, to compare with. */
-export const DAYS_LOADED = 180;
+/** Enough for the usual range of every day of a dashboard, and for the days before a period. */
+const FEWEST_DAYS_LOADED = 180;
+
+/** A period is compared with the same number of days before it. */
+export const daysToLoad = (period: Period): number =>
+  period === 'today' ? FEWEST_DAYS_LOADED : Math.max(FEWEST_DAYS_LOADED, 2 * period);
 
 export type CardsInput = {
   days: DaysByDate;
@@ -36,9 +40,9 @@ export type CardHistory = {
 
 export const readHistory = (
   { valueOf, second, range, goal, watchFor, changesDuringDay = false }: CardDefinition,
-  { days, lastDay, isLastDayOver, metrics }: CardsInput,
+  { days, lastDay, isLastDayOver, period, metrics }: CardsInput,
 ): CardHistory => {
-  const dates = daysIn({ from: addDays(lastDay, 1 - DAYS_LOADED), to: lastDay });
+  const dates = daysIn({ from: addDays(lastDay, 1 - daysToLoad(period)), to: lastDay });
   const read = (reader: ValueOf | undefined): Values =>
     dates.map((date) => {
       const day = days[date];

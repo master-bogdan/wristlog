@@ -411,6 +411,18 @@ describe('automatic sync', () => {
   });
 });
 
+describe('a key that no longer works', () => {
+  it.each([401, 403, 404])('asks for a new one when signing in gives HTTP %i', async (status) => {
+    const garmin = fakeGarmin();
+    world.garmin = (request) =>
+      request.method === 'POST' ? { status, text: '' } : garmin(request);
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).toContain('Garmin did not accept your personal API key');
+  });
+});
+
 describe('Start import', () => {
   it('imports nothing until it is pressed, then continues by itself', async () => {
     const { plugin, page } = await startPlugin({ garminKeyName: 'garmin', howFarBack: '3' });
@@ -462,12 +474,12 @@ describe('filling missing days', () => {
     const { plugin } = await startWithKey({ howFarBack: '90' });
     await plugin.run('Sync now');
 
-    expect(periods()).toEqual([
+    expect(periods()).toEqual(['2026-12-28 2026-12-30', '2026-10-02 2026-12-27']);
+    expect(periods('dailySleep')).toEqual([
       '2026-12-28 2026-12-30',
-      '2026-11-30 2026-12-27',
-      '2026-11-02 2026-11-29',
-      '2026-10-05 2026-11-01',
-      '2026-10-02 2026-10-04',
+      '2026-11-27 2026-12-27',
+      '2026-10-27 2026-11-26',
+      '2026-10-02 2026-10-26',
     ]);
     expect(rawDays()).toHaveLength(90);
     expect(world.files.has('Wristlog/daily/2026-10.json')).toBe(true);
@@ -479,6 +491,55 @@ describe('filling missing days', () => {
     ]);
     expect(world.progress.at(-1)).toBe('Importing details from Garmin: 89 of 90 days');
     expect(world.isProgressOpen).toBe(false);
+  });
+
+  it('fills the dashboards of a year with few requests', async () => {
+    const { plugin } = await startWithKey({ howFarBack: '365' });
+    await plugin.run('Sync now');
+    const details = ['fitnessage', 'heartRateZones', 'workouts'];
+    const forDashboards = world.requests.filter(
+      ({ method, url }) => method === 'GET' && !details.some((part) => url.includes(part)),
+    );
+
+    expect(rawDays()).toHaveLength(365);
+    expect(forDashboards).toHaveLength(48);
+  });
+
+  it('asks for weight four weeks at a time, because longer answers could be cut off', async () => {
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    await plugin.run('Sync now');
+
+    expect(periods('weight/range')).toEqual([
+      '2026-12-28 2026-12-30',
+      '2026-11-30 2026-12-27',
+      '2026-11-02 2026-11-29',
+      '2026-10-05 2026-11-01',
+      '2026-10-02 2026-10-04',
+    ]);
+  });
+
+  it('saves a year in parts when Garmin refuses a long period, and tries that only once', async () => {
+    const answer = fakeGarmin();
+    world.garmin = (request) => {
+      const [from = '', to = ''] = request.url.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+      const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+
+      return request.url.includes('hrv/daily') && days > 28
+        ? { status: 400, text: '' }
+        : answer(request);
+    };
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    await plugin.run('Sync now');
+
+    expect(periods('hrv/daily')).toEqual([
+      '2026-12-28 2026-12-30',
+      '2026-10-02 2026-12-27',
+      '2026-11-30 2026-12-27',
+      '2026-11-02 2026-11-29',
+      '2026-10-05 2026-11-01',
+      '2026-10-02 2026-10-04',
+    ]);
+    expect(world.notices.at(-1)).toBe('Your Garmin data is up to date.');
   });
 
   it('reads only recent days when nothing is missing', async () => {
@@ -547,7 +608,7 @@ describe('filling missing days', () => {
   it('keeps what it has when Garmin limits requests, then continues after an hour', async () => {
     const answer = fakeGarmin();
     world.garmin = (request) =>
-      request.url.includes('2026-11-29') ? { status: 429, text: '' } : answer(request);
+      request.url.includes('2026-11-26') ? { status: 429, text: '' } : answer(request);
     const { plugin } = await startWithKey({ howFarBack: '90', syncIntervalHours: 0 });
     plugin.layoutReady();
     await plugin.run('Sync now');
@@ -565,7 +626,7 @@ describe('filling missing days', () => {
 
     await vi.advanceTimersByTimeAsync(HOUR);
     expect(rawDays()).toHaveLength(90);
-    expect(periods()).toHaveLength(4);
+    expect(periods()).toEqual(['2026-12-28 2026-12-30', '2026-10-02 2026-11-29']);
   });
 
   it('waits as long as Garmin asks for', async () => {
@@ -666,7 +727,7 @@ describe('filling missing days', () => {
     const answer = fakeGarmin();
     const { plugin } = await startWithKey({ howFarBack: '90' });
     world.garmin = (request) => {
-      if (request.url.includes('2026-11-29')) {
+      if (request.url.includes('2026-11-26')) {
         plugin.unload();
       }
 
@@ -1005,22 +1066,40 @@ describe('dashboards', () => {
   });
 });
 
-describe('cards in notes', () => {
+describe('widgets in notes', () => {
+  const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0);
+
   const show = async (plugin: Plugin, text: string): Promise<string> => {
     const note = plugin.openNote('wristlog', text);
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     return note.containerEl.textContent ?? '';
   };
 
+  /** Clicks a button in the open window by the start of its text or its label. */
+  const press = async (name: string): Promise<void> => {
+    const button = [...(world.window?.contentEl.querySelectorAll('button') ?? [])].find((other) =>
+      (other.getAttribute('aria-label') ?? other.textContent ?? '').startsWith(name),
+    );
+
+    if (!button) {
+      throw new Error(`The window has no button "${name}".`);
+    }
+
+    button.click();
+    await settle();
+  };
+  const stage = (): string =>
+    world.window?.contentEl.querySelector('.wristlog-stage')?.textContent ?? '';
+
   it('shows today and updates after a sync', async () => {
     const { plugin } = await startWithKey();
     const note = plugin.openNote('wristlog', 'card: Steps');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     expect(note.containerEl.textContent).toContain('No value for today yet');
 
     await plugin.run('Sync now');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     expect(note.containerEl.textContent).toContain('So far today');
   });
@@ -1042,6 +1121,18 @@ describe('cards in notes', () => {
     expect(await show(plugin, 'card: steps\nperiod: 7 days')).toContain('Show numbers');
   });
 
+  it('shows every kind of widget', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(await show(plugin, 'widget: workouts\nperiod: week')).toContain('1 × Running');
+    expect(await show(plugin, 'widget: worth a look')).toContain('Nothing stands out.');
+    expect(await show(plugin, 'widget: what changed')).toContain('Last 30 days');
+    expect(
+      await show(plugin, 'widget: own card\ntitle: Mine\nvalues: Steps, Running distance'),
+    ).toContain('Mine');
+  });
+
   it('says what is wrong instead of showing nothing', async () => {
     const { plugin } = await startWithKey({ metrics: { sleep: false } });
 
@@ -1053,25 +1144,120 @@ describe('cards in notes', () => {
     const { plugin } = await startWithKey();
     const note = plugin.openNote('wristlog', 'card: steps');
     note.unload();
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     await plugin.run('Sync now');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     expect(note.containerEl.textContent).toBe('');
   });
 
-  it('inserts a block that works, for a metric that is on', async () => {
-    const { plugin } = await startWithKey({ metrics: { sleep: false } });
-    const note = plugin.runInNote('Insert card', '# Today\nHow I slept: ');
-    expect(world.choices.map(({ name }) => name)).not.toContain('Sleep');
+  it('inserts what the window shows, for metrics that are on', async () => {
+    const { plugin } = await startWithKey({ metrics: { hrv: false } });
+    await plugin.run('Sync now');
+    const note = plugin.runInNote('Insert widget', '# Any note\nHow I train: ');
+    await settle();
+    expect(world.window?.title).toBe('Insert widget');
+    expect(world.window?.contentEl.textContent).not.toContain('Heart rate variability');
 
-    world.choices.find(({ name }) => name === 'Resting heart rate')?.choose();
+    await press('Resting heart rate');
+    await press('30 days');
+    expect(stage()).toContain('Resting heart rate');
+    expect(stage()).toContain('Last 30 days');
+    await press('Insert');
 
+    expect(world.window).toBeNull();
     expect(note.text()).toBe(
-      '# Today\nHow I slept: \n```wristlog\ncard: restingHeartRate\nperiod: today\n```\n',
+      '# Any note\nHow I train: \n```wristlog\ncard: Resting heart rate\nperiod: 30 days\n```\n',
     );
     const [, block = ''] = /```wristlog\n([^`]*)```/.exec(note.text()) ?? [];
     expect(await show(plugin, block)).toContain('Resting heart rate');
+  });
+
+  it('makes a card of the values a person picks', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+
+    await press('Remove Stress');
+    await press('+ Add value');
+    await press('Running distance');
+    await press('Insert');
+
+    expect(note.text()).toContain('values: Sleep score, Overnight HRV, Running distance');
+  });
+
+  it('makes a widget static, for earlier days too', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+    await press('Week');
+    await press('Static');
+    await press('Earlier');
+    expect(stage()).toContain('Dec 21 – Dec 27');
+    await press('Insert');
+
+    expect(note.text()).toContain('period: week\ndate: 2026-12-23');
+  });
+
+  it('never offers a day alone for what changed', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+    await press('Day');
+    await press('What changed');
+    await expect(press('Day')).rejects.toThrow('no button');
+    await press('Insert');
+
+    expect(note.text()).toContain('widget: what changed\nperiod: 30 days');
+  });
+
+  describe('the pencil', () => {
+    const NOTE = 'Before\n```wristlog\ncard: Steps\nperiod: 7 days\n```\nAfter';
+
+    /** Opens the window for the widget in the note and changes its period. */
+    const edit = async (section: { lineStart: number; lineEnd: number } | null): Promise<void> => {
+      const { plugin } = await startWithKey();
+      world.files.set('Note.md', NOTE);
+      const widget = plugin.openNote(
+        'wristlog',
+        'card: Steps\nperiod: 7 days',
+        section && { text: NOTE, ...section },
+      );
+      await settle();
+      widget.containerEl.querySelector<HTMLButtonElement>('.wristlog-edit')?.click();
+      await settle();
+    };
+
+    it('changes the widget in its place', async () => {
+      await edit({ lineStart: 1, lineEnd: 4 });
+      expect(world.window?.title).toBe('Edit widget');
+      await press('Month');
+      await press('Save');
+
+      expect(world.files.get('Note.md')).toBe(
+        'Before\n```wristlog\ncard: Steps\nperiod: month\n```\nAfter',
+      );
+      expect(world.notices).toEqual([]);
+    });
+
+    it('never overwrites a note that has changed in the meantime', async () => {
+      await edit({ lineStart: 1, lineEnd: 4 });
+      const changed = `A new first line\n${NOTE}`;
+      world.files.set('Note.md', changed);
+      await press('Month');
+      await press('Save');
+
+      expect(world.files.get('Note.md')).toBe(changed);
+      expect(world.notices.at(-1)).toContain('was not saved');
+    });
+
+    it('says so where Obsidian does not know the place', async () => {
+      await edit(null);
+
+      expect(world.window).toBeNull();
+      expect(world.notices.at(-1)).toContain('Edit its code block instead');
+    });
   });
 });
 
