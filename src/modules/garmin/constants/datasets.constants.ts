@@ -193,3 +193,17 @@ export const LOCATION_FIELDS: ReadonlySet<string> = new Set([
   'endLongitude',
   'locationName',
 ]);
+
+/** Never saved: the names and photos of the owner and of others, and what others wrote. */
+export const PEOPLE_FIELDS: ReadonlySet<string> = new Set([
+  'ownerDisplayName',
+  'ownerFullName',
+  'ownerProfileImageUrlSmall',
+  'ownerProfileImageUrlMedium',
+  'ownerProfileImageUrlLarge',
+  'comments',
+  'activityLikeAuthors',
+  'activityLikeDisplayNames',
+  'activityLikeFullNames',
+  'activityLikeProfileImageUrls',
+]);

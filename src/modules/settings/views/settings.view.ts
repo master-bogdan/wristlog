@@ -34,7 +34,8 @@ const METRIC_GROUPS = [...new Set(METRICS.map(({ group }) => group))];
 const METRIC_NOTES: Record<string, string> = {
   heartRateZones: 'The zones that apply today. With activities on, also the time in each zone.',
   workouts: 'The planned workouts you did in an activity. Needs activities.',
-  activityLocation: 'Saves where each activity starts and ends. This can show where you live.',
+  activityLocation:
+    'Saves where each activity starts and ends. This can show where you live. Names of activities are always saved and can also contain a place.',
   originalFiles:
     'The file your watch recorded for each activity, as a zip. It can contain the full route. Needs activities.',
 };
