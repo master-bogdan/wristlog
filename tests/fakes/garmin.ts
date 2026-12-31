@@ -7,12 +7,12 @@ const ANSWERS: Record<string, unknown> = {
       {
         calendarDate: '2026-12-29',
         movement: {
-          steps: { value: 9000 },
-          floorsAscended: { value: 12 },
+          steps: { value: 9000, goal: 8000 },
+          floorsAscended: { value: 12, goal: 10 },
           floorsDescended: { value: 10 },
         },
         calories: { burnedTotal: 2400, burnedActive: 600, burnedResting: 1800 },
-        intensityMinutes: { moderate: 20, vigorous: 15 },
+        intensityMinutes: { moderate: 20, vigorous: 15, goal: 150 },
         respiration: { avgValue: 14, minValue: 10, maxValue: 20 },
         heartRate: { restingValue: 50, minValue: 45, maxValue: 140 },
         stress: { avgLevel: 30 },

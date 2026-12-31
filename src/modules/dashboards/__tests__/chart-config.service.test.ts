@@ -4,8 +4,9 @@ import { chartConfig, type ChartTheme } from '../services/chart-config.service.t
 import type { ChartModel } from '../types/chart.types.ts';
 
 const theme: ChartTheme = {
-  series: { blue: '#1', orange: '#2', aqua: '#3', violet: '#4', gray: '#5' },
+  series: { blue: '#1', orange: '#2', aqua: '#3', violet: '#4', gray: '#5', pale: '#a' },
   band: '#6',
+  warning: '#b',
   text: '#7',
   mutedText: '#8',
   grid: '#9',
@@ -13,26 +14,42 @@ const theme: ChartTheme = {
   font: 'sans-serif',
 };
 const model: ChartModel = {
-  title: 'Made up',
   unit: 'Points',
   form: 'line',
   dates: ['2026-12-29', '2026-12-30'],
   isWeekly: false,
+  isSmall: false,
+  isJoined: false,
   series: [{ name: 'One', color: 'orange', values: [1, null] }],
-  headlines: [],
   format: String,
 };
 const datasets = (changes: Partial<ChartModel>): unknown[] =>
   chartConfig({ model: { ...model, ...changes }, theme, labels: [] }).data.datasets;
 
 it('keeps a missing value as a gap', () => {
-  expect(datasets({})).toMatchObject([{ data: [1, null], borderColor: '#2' }]);
+  expect(datasets({})).toMatchObject([{ data: [1, null], borderColor: '#2', spanGaps: false }]);
 });
 
-it('draws the normal range behind the line', () => {
-  const band = { name: 'Normal', low: [0, 0], high: [2, 2] };
+it('joins values that are days apart when they are rare', () => {
+  expect(datasets({ isJoined: true })).toMatchObject([{ spanGaps: true, pointRadius: 3 }]);
+});
 
-  expect(datasets({ band })).toMatchObject([{ label: 'One' }, { fill: false }, { fill: '-1' }]);
+it('draws marks and the average over the values, and the usual range behind them', () => {
+  const layers = datasets({
+    average: [1, 1],
+    marks: [null, 9],
+    goal: { name: 'goal', values: [5, 5] },
+    band: { name: 'Usual', low: [0, 0], high: [2, 2] },
+  });
+
+  expect(layers).toMatchObject([
+    { data: [null, 9], showLine: false, pointBackgroundColor: '#b' },
+    { label: '7-day average' },
+    { label: 'goal', borderDash: [4, 4] },
+    { label: 'One' },
+    { fill: false },
+    { fill: '-1' },
+  ]);
 });
 
 it('draws a range only when both ends are known', () => {

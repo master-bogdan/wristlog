@@ -1,2 +1,2 @@
-/** The Recovery and Activity tabs, charts and units. */
-export { DASHBOARDS, type DashboardSource, dashboardView } from './views/dashboard.view.ts';
+/** The dashboards tab, its cards, charts and units. */
+export { type DashboardSource, DASHBOARDS_VIEW, DashboardsView } from './views/dashboards.view.ts';

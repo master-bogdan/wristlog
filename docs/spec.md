@@ -1,6 +1,6 @@
 # Wristlog v1 spec
 
-Wristlog is a free, open-source Obsidian desktop plugin. It brings a person's own Garmin data into their vault as JSON files they can use anywhere, and shows it in two dashboards. Terms are defined in [the glossary](../GLOSSARY.md).
+Wristlog is a free, open-source Obsidian desktop plugin. It brings a person's own Garmin data into their vault as JSON files they can use anywhere, and shows it in dashboards they can change. Terms are defined in [the glossary](../GLOSSARY.md).
 
 ## What it does
 
@@ -45,12 +45,19 @@ Each metric has its own on/off switch.
 
 ### Show dashboards
 
-- **Recovery** — sleep, HRV, resting heart rate, stress and Body Battery.
-- **Activity** — steps, plus time and distance per sport, by week or, in the 7-day view, by day. The three sports with the most time have their own color. The others are added up.
-- Each opens in its own Obsidian tab with 7, 30 and 90-day views and shows only metrics that are on.
-- A missing value is a gap. Every chart has a table with its numbers.
-- They follow the Obsidian theme and update after each sync.
-- Both work offline and name Garmin as the data source.
+One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card per metric.
+
+- **Presets** — a person starts with Overview, Recovery and Activity. They can add dashboards from a preset, which also includes Body, or start empty. A preset is only a starting point: every dashboard can be renamed, changed and deleted.
+- **Customize** — cards are dragged to reorder them, dragged in from a list or hidden. The arrow keys and clicks do the same. The list offers only metrics that are on and have data.
+- **Today** — today's number, how it compares with the goal or the usual range, and the last 14 days. Metrics that rarely change, such as weight, show the latest value and 90 days.
+- **7, 30 and 90 days** — each day, the 7-day average, the change from the same number of days before, and how many days were out of range or reached the goal. Training time, distance and intensity minutes are shown by week, or by day in the 7-day view.
+- **Usual range** — Garmin's own range for HRV. For the other recovery metrics, it is where the last 60 days were without the highest and lowest 10%, once 20 days are known.
+- **Goals** — Garmin's goals for steps, floors and intensity minutes, and its sleep need. A vigorous minute counts twice, as in Garmin.
+- **Worth a look** — lists values out of the usual range in the unwanted direction for at least two days in a row. A day that isn't over is never judged. This describes what is unusual for the person and is not medical advice.
+- **What changed** — lists averages that moved by more than half of how much the value usually varies from day to day. For weekly metrics, the limit is 20%.
+- The three sports with the most time have their own color. The others are added up.
+- A missing value is a gap. Every chart of a period has a table with its numbers.
+- Dashboards follow the Obsidian theme, update after each sync, work offline and name Garmin as the data source.
 - The person chooses metric or imperial units. The choice changes what the dashboards show. Daily files always use metric units, so switching never rewrites data.
 
 ### Handle problems
@@ -74,6 +81,7 @@ Each metric has its own on/off switch.
 - Filling Periodic notes
 - Exporting to AI or calling AI services
 - Charts embedded in notes
+- Resizing cards, building your own charts and sharing dashboards
 - Unofficial Garmin login
 - Writing anything to Garmin
 
@@ -100,7 +108,7 @@ Each metric has its own on/off switch.
 | 4. Missing days          | First import, breaks, later metric changes, expired keys                                                  |            |
 | 5. Other metrics         | Workouts, heart rate zones, fitness age, food logs, menstrual cycle, original activity files              |            |
 | 6. Public repository     | Steps 3 to 5 working, with tests and a README                                                             | 2027-02-01 |
-| 7. Dashboards            | Recovery, then Activity                                                                                   | 2027-02-10 |
+| 7. Dashboards            | Presets, today, trends, usual ranges and dashboards people can build                                      | 2027-02-10 |
 | 8. Security review       | Findings fixed and signed off                                                                             | 2027-02-14 |
 | 9. Daily use             | Two weeks of real use, demo recorded                                                                      | 2027-02-28 |
 | 10. Release              | Submitted to the Obsidian plugin directory                                                                | 2027-02-28 |

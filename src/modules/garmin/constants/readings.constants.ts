@@ -132,6 +132,7 @@ export const READINGS: readonly Reading[] = [
     path: 'averageRespirationValue',
   },
   { name: 'steps', metric: 'steps', dataset: 'dailySummary', path: 'movement.steps.value' },
+  { name: 'stepsGoal', metric: 'steps', dataset: 'dailySummary', path: 'movement.steps.goal' },
   {
     name: 'floorsClimbed',
     metric: 'floors',
@@ -143,6 +144,12 @@ export const READINGS: readonly Reading[] = [
     metric: 'floors',
     dataset: 'dailySummary',
     path: 'movement.floorsDescended.value',
+  },
+  {
+    name: 'floorsGoal',
+    metric: 'floors',
+    dataset: 'dailySummary',
+    path: 'movement.floorsAscended.goal',
   },
   {
     name: 'totalCalories',
@@ -173,6 +180,12 @@ export const READINGS: readonly Reading[] = [
     metric: 'intensityMinutes',
     dataset: 'dailySummary',
     path: 'intensityMinutes.vigorous',
+  },
+  {
+    name: 'weeklyIntensityMinutesGoal',
+    metric: 'intensityMinutes',
+    dataset: 'dailySummary',
+    path: 'intensityMinutes.goal',
   },
   {
     name: 'runningVo2Max',

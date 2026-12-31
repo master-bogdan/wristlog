@@ -15,6 +15,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import { chartConfig, type ChartTheme } from '../services/chart-config.service.ts';
 import type { ChartModel } from '../types/chart.types.ts';
+import { formatDay } from '../utils/formats.utils.ts';
 
 // Only the parts that are used, so the rest of Chart.js stays out of the plugin.
 Chart.register(
@@ -29,9 +30,9 @@ Chart.register(
   Tooltip,
 );
 
-type ChartCanvasProps = { model: ChartModel; theme: ChartTheme; labels: string[] };
+type ChartCanvasProps = { model: ChartModel; theme: ChartTheme; description: string };
 
-export const ChartCanvas = ({ model, theme, labels }: ChartCanvasProps): JSX.Element => {
+export const ChartCanvas = ({ model, theme, description }: ChartCanvasProps): JSX.Element => {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -39,16 +40,15 @@ export const ChartCanvas = ({ model, theme, labels }: ChartCanvasProps): JSX.Ele
       return;
     }
 
+    const labels = model.dates.map(formatDay);
     const chart = new Chart(canvas.current, chartConfig({ model, theme, labels }));
 
     return () => chart.destroy();
-  }, [model, theme, labels]);
-
-  const summary = model.headlines.map(({ label, value }) => `${label}: ${value}`).join(', ');
+  }, [model, theme]);
 
   return (
-    <div class="wristlog-chart">
-      <canvas ref={canvas} role="img" aria-label={`${model.title}. ${summary}`} />
+    <div class={model.isSmall ? 'wristlog-chart wristlog-small' : 'wristlog-chart'}>
+      <canvas ref={canvas} role="img" aria-label={description} />
     </div>
   );
 };

@@ -98,6 +98,7 @@ describe('settings', () => {
       isStarted: false,
       garminKeyName: 'garmin',
       metrics: { weight: false },
+      dashboards: null,
     });
   });
 
@@ -147,13 +148,16 @@ describe('Sync now', () => {
         highestRespiration: 20,
         overnightRespiration: 13,
         steps: 9000,
+        stepsGoal: 8000,
         floorsClimbed: 12,
         floorsDescended: 10,
+        floorsGoal: 10,
         totalCalories: 2400,
         activeCalories: 600,
         restingCalories: 1800,
         moderateIntensityMinutes: 20,
         vigorousIntensityMinutes: 15,
+        weeklyIntensityMinutesGoal: 150,
         runningVo2Max: 45.2,
         weightKg: 70.5,
         hydrationMl: 2000,
@@ -652,8 +656,8 @@ describe('filling missing days', () => {
 });
 
 describe('dashboards', () => {
-  const open = async (plugin: Plugin, name: string): Promise<HTMLElement> => {
-    await plugin.run(`Open ${name} dashboard`);
+  const open = async (plugin: Plugin): Promise<HTMLElement> => {
+    await plugin.run('Open dashboards');
     const element = plugin.leaves.at(-1)?.view?.contentEl;
 
     if (!element) {
@@ -662,66 +666,228 @@ describe('dashboards', () => {
 
     return element;
   };
-  const titles = (page: HTMLElement): (string | null)[] =>
-    [...page.querySelectorAll('h3')].map(({ textContent }) => textContent);
+  const openWithData = async (
+    settings: object = {},
+  ): Promise<Started & { dashboard: HTMLElement }> => {
+    const started = await startWithKey(settings);
+    await started.plugin.run('Sync now');
+
+    return { ...started, dashboard: await open(started.plugin) };
+  };
+  const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0);
+  const textsOf = (page: HTMLElement, selector: string): string[] =>
+    [...page.querySelectorAll(selector)].map(({ textContent }) => textContent ?? '');
+  const titles = (page: HTMLElement): string[] => textsOf(page, '.wristlog-cards h3');
+  const tabs = (page: HTMLElement): string[] => textsOf(page, 'nav button');
+  /** Finds a button by its text or by its label for screen readers. */
+  const press = async (page: HTMLElement, name: string): Promise<void> => {
+    const button = [...page.querySelectorAll('button')].find(
+      (other) => other.textContent === name || other.getAttribute('aria-label') === name,
+    );
+
+    if (!button) {
+      throw new Error(`There is no button "${name}".`);
+    }
+
+    button.click();
+    await settle();
+  };
+  const cardOf = (page: HTMLElement, title: string): Element => {
+    const card = [...page.querySelectorAll('[data-card]')].find(
+      (other) => other.querySelector('h3')?.textContent === title,
+    );
+
+    if (!card) {
+      throw new Error(`There is no card "${title}".`);
+    }
+
+    return card;
+  };
   /** The rows of a chart's table, without days that have no value. */
-  const rows = (page: HTMLElement, title: string): (string | null)[][] =>
-    [...page.querySelectorAll('section')]
-      .filter((section) => section.querySelector('h3')?.textContent === title)
-      .flatMap((section) => [...section.querySelectorAll('tbody tr')])
-      .map((row) => [...row.querySelectorAll('td')].map(({ textContent }) => textContent))
+  const rows = (page: HTMLElement, title: string): string[][] =>
+    [...cardOf(page, title).querySelectorAll('tbody tr')]
+      .map((row) => [...row.querySelectorAll('td')].map(({ textContent }) => textContent ?? ''))
       .filter(([, ...values]) => values.some((value) => value !== '–'));
+  const savedCards = (plugin: Plugin): unknown => {
+    const { saved } = plugin;
+
+    return typeof saved === 'object' && saved && 'dashboards' in saved ? saved.dashboards : null;
+  };
 
   it('says what to do when there is no data, and updates after the import', async () => {
     const { plugin } = await startWithKey();
-    const page = await open(plugin, 'Recovery');
+    const page = await open(plugin);
     expect(page.textContent).toContain('press Start import');
 
     await plugin.run('Sync now');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
+    expect(tabs(page)).toEqual(['Overview', 'Recovery', 'Activity', '+ New']);
     expect(titles(page)).toEqual([
       'Sleep',
       'Heart rate variability',
       'Resting heart rate',
       'Stress',
-      'Body Battery',
+      'Body Battery, highest',
+      'Steps',
+      'Intensity minutes',
+      'Training time',
     ]);
-    expect(rows(page, 'Heart rate variability')).toEqual([['Dec 29', '60 ms', '50 ms', '70 ms']]);
+    expect(cardOf(page, 'Training time').textContent).toContain('30 min');
     expect(page.textContent).toContain('Data source: Garmin');
   });
 
   it('shows only metrics that are on, in the chosen units', async () => {
-    const { plugin, page: settings } = await startWithKey();
-    await plugin.run('Sync now');
-    const page = await open(plugin, 'Activity');
-    expect(rows(page, 'Distance per sport')).toContainEqual(['Dec 28', '5 km']);
+    const { page: settings, dashboard } = await openWithData();
+    await press(dashboard, 'Activity');
+    await press(dashboard, '30 days');
+    expect(rows(dashboard, 'Distance')).toContainEqual(['Dec 28', '5 km']);
 
     await settings.change('Units', 'imperial');
     await settings.change('Steps', false);
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
-    expect(titles(page)).toEqual(['Time per sport', 'Distance per sport']);
-    expect(rows(page, 'Distance per sport')).toContainEqual(['Dec 28', '3.1 mi']);
+    expect(titles(dashboard)).not.toContain('Steps');
+    expect(rows(dashboard, 'Distance')).toContainEqual(['Dec 28', '3.1 mi']);
   });
 
-  it('changes the period of every chart', async () => {
-    const { plugin } = await startWithKey();
-    await plugin.run('Sync now');
-    const page = await open(plugin, 'Activity');
-    const [week] = page.querySelectorAll('button');
-    week?.click();
-    await vi.advanceTimersByTimeAsync(0);
+  it('shows the numbers of every day in a week', async () => {
+    const { dashboard } = await openWithData();
+    await press(dashboard, '7 days');
 
-    expect(week?.getAttribute('aria-pressed')).toBe('true');
-    // A week shows days instead of weeks.
-    expect(rows(page, 'Time per sport')).toContainEqual(['Dec 29', '0 h 30 min']);
+    expect(rows(dashboard, 'Training time')).toContainEqual(['Dec 29', '30 min']);
+    expect(rows(dashboard, 'Steps')).toEqual([
+      ['Dec 30', '0', '–'],
+      ['Dec 29', '9,000', '8,000'],
+    ]);
+    expect(rows(dashboard, 'Heart rate variability')).toEqual([
+      ['Dec 29', '60 ms', '50 ms', '70 ms'],
+    ]);
   });
 
-  it('opens each dashboard only once', async () => {
+  it('saves hidden, added and moved cards, and shows them after a restart', async () => {
+    const { plugin, dashboard } = await openWithData();
+    await press(dashboard, 'Recovery');
+    await press(dashboard, 'Customize');
+    await press(dashboard, 'Hide Stress');
+    await press(dashboard, '+ Steps');
+    cardOf(dashboard, 'Steps')
+      .querySelector('.wristlog-grip')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle();
+
+    const expected = [
+      'Sleep',
+      'Heart rate variability',
+      'Resting heart rate',
+      'Body Battery, highest',
+      'Respiration',
+      'Steps',
+      'Blood oxygen',
+    ];
+    expect(titles(dashboard)).toEqual(expected);
+
+    const restarted = await startPlugin(plugin.saved);
+    const page = await open(restarted.plugin);
+    await press(page, 'Recovery');
+    expect(titles(page)).toEqual(expected);
+  });
+
+  it('shows a change at once, without waiting until it is saved', async () => {
+    const { dashboard } = await openWithData();
+    await press(dashboard, 'Customize');
+    dashboard.querySelector<HTMLElement>('[aria-label="Hide Sleep"]')?.click();
+
+    expect(titles(dashboard)).not.toContain('Sleep');
+  });
+
+  it('moves a card by dragging it over another one', async () => {
+    const { dashboard } = await openWithData();
+    await press(dashboard, 'Customize');
+    const pointer = (type: string, clientX: number): PointerEvent =>
+      new PointerEvent(type, { clientX, clientY: 0, button: 0, bubbles: true });
+    const drag = async (from: Element, over: Element | null, end: Event): Promise<void> => {
+      document.elementFromPoint = () => over;
+      from.dispatchEvent(pointer('pointerdown', 0));
+      document.dispatchEvent(pointer('pointermove', 50));
+      document.dispatchEvent(end);
+      await settle();
+    };
+
+    await drag(cardOf(dashboard, 'Steps'), cardOf(dashboard, 'Sleep'), pointer('pointerup', 50));
+    expect(titles(dashboard).slice(0, 2)).toEqual(['Steps', 'Sleep']);
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape' });
+    await drag(cardOf(dashboard, 'Sleep'), cardOf(dashboard, 'Steps'), escape);
+    expect(titles(dashboard).slice(0, 2)).toEqual(['Steps', 'Sleep']);
+
+    const added = [...dashboard.querySelectorAll('.wristlog-panel button')].find(
+      ({ textContent }) => textContent === '+ Weight',
+    );
+    expect(added).toBeDefined();
+
+    if (added) {
+      await drag(added, null, pointer('pointerup', 50));
+      expect(titles(dashboard)).not.toContain('Weight');
+      await drag(added, cardOf(dashboard, 'Steps'), pointer('pointerup', 50));
+    }
+
+    expect(titles(dashboard).slice(0, 3)).toEqual(['Weight', 'Steps', 'Sleep']);
+  });
+
+  it('makes, renames and deletes dashboards', async () => {
+    const { plugin, dashboard } = await openWithData();
+    await press(dashboard, '+ New');
+    await press(dashboard, 'Body');
+    expect(titles(dashboard)).toContain('Weight');
+
+    const name = dashboard.querySelector('input');
+    expect(name?.value).toBe('Body');
+
+    if (name) {
+      name.value = 'Me';
+      name.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+    }
+
+    expect(tabs(dashboard)).toEqual(['Overview', 'Recovery', 'Activity', 'Me', '+ New']);
+
+    await press(dashboard, 'Delete dashboard');
+    expect(savedCards(plugin)).toHaveLength(4);
+    await press(dashboard, 'Click again to delete');
+    expect(savedCards(plugin)).toHaveLength(3);
+    expect(tabs(dashboard)).toEqual(['Overview', 'Recovery', 'Activity', '+ New']);
+  });
+
+  it('keeps a card whose metric is off, and ignores one it does not know', async () => {
+    const { page: settings, dashboard } = await openWithData({
+      dashboards: [{ name: 'Mine', cards: ['steps', 'fromTheFuture', 'sleep', 'hrv'] }],
+      metrics: { steps: false },
+    });
+    expect(titles(dashboard)).toEqual(['Sleep', 'Heart rate variability']);
+
+    await press(dashboard, 'Customize');
+    await press(dashboard, 'Hide Sleep');
+    await settings.change('Steps', true);
+    await settle();
+
+    expect(titles(dashboard)).toEqual(['Heart rate variability', 'Steps']);
+  });
+
+  it('shows a card without any data only while customizing', async () => {
+    const { dashboard } = await openWithData({
+      dashboards: [{ name: 'Mine', cards: ['cyclingVo2Max', 'steps'] }],
+    });
+    expect(titles(dashboard)).toEqual(['Steps']);
+
+    await press(dashboard, 'Customize');
+    expect(titles(dashboard)).toEqual(['VO2 max, cycling', 'Steps']);
+  });
+
+  it('opens only one tab', async () => {
     const { plugin } = await startWithKey();
-    await open(plugin, 'Recovery');
-    await open(plugin, 'Recovery');
+    await open(plugin);
+    await open(plugin);
 
     expect(plugin.leaves).toHaveLength(1);
   });
@@ -730,7 +896,7 @@ describe('dashboards', () => {
     world.files.set(DAILY, '{"days":');
     const { plugin } = await startWithKey();
 
-    expect((await open(plugin, 'Recovery')).textContent).toContain(`${DAILY} is damaged`);
+    expect((await open(plugin)).textContent).toContain(`${DAILY} is damaged`);
   });
 });
 

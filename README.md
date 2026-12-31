@@ -11,7 +11,7 @@ Import your Garmin data into your Obsidian vault.
 - Read your own data through Garmin's official Personal API, with a key you create
 - Let you choose which metrics to import and how far back to go
 - Save everything as JSON files in your vault, ready for scripts, templates and AI
-- Show Recovery and Activity dashboards that work offline
+- Show today, trends and what is unusual for you in dashboards you can build yourself, also offline
 
 Wristlog only reads from Garmin. It never changes your Garmin data, and it has no tracking and no
 server. See [SECURITY.md](SECURITY.md).

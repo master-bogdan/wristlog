@@ -22,6 +22,11 @@ const settingsSchema = z.object({
   /** The name of the entry in Obsidian's secure storage, never the key itself. */
   garminKeyName: z.catch(z.string(), ''),
   metrics: z.catch(z.record(z.string(), z.boolean()), {}),
+  /** The dashboards and the cards on them. Null until the person changes one. */
+  dashboards: z.catch(
+    z.nullable(z.array(z.object({ name: z.string(), cards: z.array(z.string()) }))),
+    null,
+  ),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

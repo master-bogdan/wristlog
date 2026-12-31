@@ -19,6 +19,7 @@ it('saves a change together with the other settings', async () => {
     isStarted: false,
     garminKeyName: '',
     metrics: {},
+    dashboards: null,
   };
   expect(store.current()).toEqual(expected);
   expect(save).toHaveBeenCalledExactlyOnceWith(expected);
