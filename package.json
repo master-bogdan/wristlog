@@ -2,7 +2,7 @@
   "name": "wristlog",
   "version": "0.1.0",
   "private": true,
-  "description": "Import your Garmin data into your notes",
+  "description": "Import your Garmin data and see it in dashboards and notes",
   "license": "MIT",
   "repository": {
     "type": "git",
