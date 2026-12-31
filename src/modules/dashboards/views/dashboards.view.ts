@@ -7,9 +7,9 @@ import type { MetricId } from '#modules/metrics';
 import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
 import { DAYS_LOADED } from '../services/card-history.service.ts';
 import { buildCards } from '../services/cards.service.ts';
-import type { ChartTheme } from '../services/chart-config.service.ts';
 import type { DaysByDate, SavedDashboard, Units } from '../types/card.types.ts';
 import { DashboardPage } from './dashboard-page.tsx';
+import { readTheme } from './read-theme.ts';
 
 export const DASHBOARDS_VIEW = 'wristlog-dashboards';
 
@@ -26,7 +26,7 @@ export type DashboardSource = {
   preferences: () => Preferences;
   /** The new dashboards must be part of the preferences as soon as this returns. */
   saveDashboards: (dashboards: SavedDashboard[]) => Promise<void>;
-  /** Calls the listener after a sync or a changed setting. Returns how to stop that. */
+  /** Calls the listener after new data, a changed setting or theme, and at midnight. Returns how to stop that. */
   onChange: (listener: () => void) => () => void;
 };
 
@@ -51,9 +51,8 @@ export class DashboardsView extends ItemView {
   }
 
   override async onOpen(): Promise<void> {
-    this.contentEl.addClass('wristlog-dashboard');
+    this.contentEl.addClass('wristlog-view');
     this.register(this.#source.onChange(() => void this.#load()));
-    this.registerEvent(this.app.workspace.on('css-change', () => void this.#load()));
     await this.#load();
   }
 
@@ -83,9 +82,17 @@ export class DashboardsView extends ItemView {
         dashboards: hasOwn ? dashboards : FIRST_DASHBOARDS,
         links: this.#source.links,
         today: loaded.today,
-        theme: this.#readTheme(),
+        theme: readTheme(this.contentEl),
         hasDays: Object.keys(loaded.days).length > 0,
-        cardsFor: (period) => buildCards({ ...loaded, period, metrics, units }),
+        cardsFor: (period) =>
+          buildCards({
+            days: loaded.days,
+            lastDay: loaded.today,
+            isLastDayOver: false,
+            period,
+            metrics,
+            units,
+          }),
         onSave: (changed) => {
           void this.#source.saveDashboards(changed);
           // Without waiting for the file, so that a dropped card stays where it is.
@@ -94,29 +101,5 @@ export class DashboardsView extends ItemView {
       }),
       this.contentEl,
     );
-  }
-
-  /** A canvas can't use CSS variables, so their current values are read. */
-  #readTheme(): ChartTheme {
-    const style = getComputedStyle(this.contentEl);
-    const read = (name: string): string => style.getPropertyValue(name).trim();
-
-    return {
-      series: {
-        blue: read('--wristlog-blue'),
-        orange: read('--wristlog-orange'),
-        aqua: read('--wristlog-aqua'),
-        violet: read('--wristlog-violet'),
-        gray: read('--wristlog-gray'),
-        pale: read('--wristlog-pale'),
-      },
-      band: read('--wristlog-band-color'),
-      warning: read('--wristlog-warning-color'),
-      text: read('--text-normal'),
-      mutedText: read('--text-muted'),
-      grid: read('--background-modifier-border'),
-      surface: read('--background-primary'),
-      font: style.fontFamily,
-    };
   }
 }

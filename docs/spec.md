@@ -60,6 +60,14 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 - Dashboards follow the Obsidian theme, update after each sync, work offline and name Garmin as the data source.
 - The person chooses metric or imperial units. The choice changes what the dashboards show. Daily files always use metric units, so switching never rewrites data.
 
+### Show cards in notes
+
+- A `wristlog` code block shows one card in any note, for today or for 7, 30 or 90 days.
+- With a date, it shows that day and the days before it, so a daily note keeps its own numbers.
+- The command **Insert card** offers the cards whose metric is on.
+- A mistake in the block shows what to correct.
+- [Cards in notes](cards-in-notes.md) describes the options.
+
 ### Get help
 
 - **Report a bug** opens a form on GitHub with the versions of Wristlog, Obsidian and the operating system filled in. The person sees everything before sending it. It never includes the key or health data.
@@ -86,7 +94,6 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 - Mobile
 - Filling Periodic notes
 - Exporting to AI or calling AI services
-- Charts embedded in notes
 - Resizing cards, building your own charts and sharing dashboards
 - Unofficial Garmin login
 - Writing anything to Garmin
@@ -114,7 +121,7 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 | 4. Missing days          | First import, breaks, later metric changes, expired keys                                                  |            |
 | 5. Other metrics         | Workouts, heart rate zones, fitness age, food logs, menstrual cycle, original activity files              |            |
 | 6. Public repository     | Steps 3 to 5 working, with tests and a README                                                             | 2027-02-01 |
-| 7. Dashboards            | Presets, today, trends, usual ranges and dashboards people can build                                      | 2027-02-10 |
+| 7. Dashboards            | Presets, today, trends, usual ranges, dashboards people can build, cards in notes                         | 2027-02-10 |
 | 8. Security review       | Findings fixed and signed off                                                                             | 2027-02-14 |
 | 9. Daily use             | Two weeks of real use, demo recorded                                                                      | 2027-02-28 |
 | 10. Release              | Submitted to the Obsidian plugin directory                                                                | 2027-02-28 |

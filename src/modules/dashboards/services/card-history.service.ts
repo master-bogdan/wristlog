@@ -10,17 +10,21 @@ export const DAYS_LOADED = 180;
 
 export type CardsInput = {
   days: DaysByDate;
-  today: CalendarDay;
+  /** Today, or the day a note is about. */
+  lastDay: CalendarDay;
+  /** False for today, because its numbers still change. */
+  isLastDayOver: boolean;
   period: Period;
   metrics: readonly MetricId[];
   units: Units;
 };
 
-/** Everything known about one card. All lists have one entry per day and end with today. */
+/** Everything known about one card. All lists have one entry per day and end with the last day. */
 export type CardHistory = {
+  isLastDayOver: boolean;
   dates: CalendarDay[];
   values: Values;
-  /** Without today, when its value is not final. */
+  /** Without the last day, when its value is not final. */
   finalValues: Values;
   ranges: (Range | null)[];
   goals: Values;
@@ -32,9 +36,9 @@ export type CardHistory = {
 
 export const readHistory = (
   { valueOf, second, range, goal, watchFor, changesDuringDay = false }: CardDefinition,
-  { days, today, metrics }: CardsInput,
+  { days, lastDay, isLastDayOver, metrics }: CardsInput,
 ): CardHistory => {
-  const dates = daysIn({ from: addDays(today, 1 - DAYS_LOADED), to: today });
+  const dates = daysIn({ from: addDays(lastDay, 1 - DAYS_LOADED), to: lastDay });
   const read = (reader: ValueOf | undefined): Values =>
     dates.map((date) => {
       const day = days[date];
@@ -42,8 +46,9 @@ export const readHistory = (
       return day && reader ? reader(day) : null;
     });
   const values = read(valueOf);
+  const isStillChanging = changesDuringDay && !isLastDayOver;
   const finalValues = values.map((value, index) =>
-    changesDuringDay && index === values.length - 1 ? null : value,
+    isStillChanging && index === values.length - 1 ? null : value,
   );
   const rangeAt = (index: number): Range | null => {
     if (range === 'last 60 days') {
@@ -60,6 +65,7 @@ export const readHistory = (
   const isGoalOn = goal !== undefined && metrics.includes(goal.metric);
 
   return {
+    isLastDayOver,
     dates,
     values,
     finalValues,

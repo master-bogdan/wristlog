@@ -20,7 +20,8 @@ const daysAgo = (count: number, valuesOf: (ago: number) => DailyValues): DaysByD
 const card = (id: string, days: DaysByDate, changes: Partial<CardsInput> = {}): CardModel => {
   const found = buildCards({
     days,
-    today: TODAY,
+    lastDay: TODAY,
+    isLastDayOver: false,
     period: 'today',
     metrics: METRICS.map((metric) => metric.id),
     units: 'metric',
@@ -147,6 +148,31 @@ describe('today', () => {
       note: { text: '1 h 0 min under your sleep need of 8 h 0 min' },
     });
     expect(card('sleep', days, { metrics: ['sleep'] }).note).toBeUndefined();
+  });
+});
+
+describe('a day that is over', () => {
+  const over = { isLastDayOver: true };
+
+  it('names the day and compares its final number', () => {
+    const days = daysAgo(80, (ago) => ({ stress: ago === 0 ? 80 : 30 + (ago % 4) }));
+
+    expect(card('stress', days, over)).toMatchObject({
+      figures: [{ label: 'Dec 30', value: '80' }],
+      note: { text: '▲ Above your usual 30–33', isUnwanted: true },
+    });
+  });
+
+  it('counts its value in averages and goals', () => {
+    const days = daysAgo(7, () => ({ steps: 9000, stepsGoal: 8000 }));
+    const steps = card('steps', days, { ...over, period: 7 });
+
+    expect(figure(steps, 'Days you reached your goal')).toBe('7 of 7');
+  });
+
+  it('says so when it has no value', () => {
+    expect(card('steps', {}, over).note?.text).toBe('No value for this day');
+    expect(card('trainingTime', {}, over).figures[0]?.label).toBe('7 days up to Dec 30');
   });
 });
 
@@ -282,7 +308,8 @@ describe('a period', () => {
 it('offers only cards whose metric is on, and knows which have data', () => {
   const cards = buildCards({
     days: { [TODAY]: { steps: 5 } },
-    today: TODAY,
+    lastDay: TODAY,
+    isLastDayOver: false,
     period: 7,
     metrics: ['steps', 'floors'],
     units: 'metric',

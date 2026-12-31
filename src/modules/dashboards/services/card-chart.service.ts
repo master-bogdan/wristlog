@@ -15,13 +15,13 @@ const isAnyKnown = (values: Values): boolean => values.some((value) => value !==
 export const chartOf = (
   definition: CardDefinition,
   history: CardHistory,
-  { days, today, period }: CardsInput,
+  { days, lastDay, period }: CardsInput,
 ): ChartModel => {
   const { form, unit, format, suffix, parts, lowestOf, range, goal } = definition;
   const { isWeekly: countsWeeks = false, isOccasional = false } = definition;
   const isSmall = period === 'today';
   const smallDays = isOccasional ? OCCASIONAL_CHART_DAYS : SMALL_CHART_DAYS;
-  const firstDay = addDays(today, 1 - (isSmall ? smallDays : period));
+  const firstDay = addDays(lastDay, 1 - (isSmall ? smallDays : period));
   const isWeekly = countsWeeks && !isSmall && period > DAYS_PER_WEEK;
   // Whole weeks, so the first bar is not cut off.
   const start = history.dates.indexOf(isWeekly ? weekOf(firstDay) : firstDay);
