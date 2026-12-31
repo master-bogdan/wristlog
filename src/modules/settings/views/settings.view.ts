@@ -155,7 +155,7 @@ export class WristlogSettingTab extends PluginSettingTab {
           },
           {
             name: 'Contact',
-            desc: 'Opens the website of the person who makes Wristlog.',
+            desc: 'Opens the contact page of the person who makes Wristlog.',
             render: (setting) => {
               setting.addButton((button) =>
                 button.setButtonText('Contact').onClick(() => window.open(this.#links.contact)),

@@ -117,16 +117,16 @@ describe('settings', () => {
 describe('help', () => {
   const BUG_FORM =
     'https://github.com/master-bogdan/wristlog/issues/new?template=bug.yml&wristlog=0.1.0&obsidian=1.16.2&system=Linux';
-  const WEBSITE = 'https://master-bogdan.github.io/';
+  const CONTACT_PAGE = 'https://master-bogdan.github.io/contacts/';
 
-  it('opens the form with only the versions filled in, and the website', async () => {
+  it('opens the form with only the versions filled in, and the contact page', async () => {
     const openPage = vi.spyOn(window, 'open').mockReturnValue(null);
     const { page } = await startWithKey();
 
     await page.press('Report a bug');
     await page.press('Contact');
 
-    expect(openPage.mock.calls).toEqual([[BUG_FORM], [WEBSITE]]);
+    expect(openPage.mock.calls).toEqual([[BUG_FORM], [CONTACT_PAGE]]);
   });
 
   it('fills in fields that the form has', async () => {

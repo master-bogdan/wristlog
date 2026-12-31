@@ -63,7 +63,7 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 ### Get help
 
 - **Report a bug** opens a form on GitHub with the versions of Wristlog, Obsidian and the operating system filled in. The person sees everything before sending it. It never includes the key or health data.
-- **Contact** opens the maintainer's website.
+- **Contact** opens the contact page of the maintainer's website.
 - Both are in the settings and below every dashboard.
 
 ### Handle problems
