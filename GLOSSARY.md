@@ -33,7 +33,7 @@ A named list of **Cards** that a person can change.
 _Avoid_: Report, page, view
 
 **Card**:
-The part of a **Dashboard** that shows one kind of value, with its number and chart. The same card can be on several dashboards.
+Shows one kind of value, with its number and chart. The same card can be on several **Dashboards** and in notes.
 _Avoid_: Widget, tile, block
 
 **Preset**:

@@ -1,6 +1,7 @@
 import type { Plugin } from 'obsidian';
 
 import { createVaultFiles, sendRequest } from '#infra';
+import type { DashboardSource } from '#modules/dashboards';
 import { connectToGarmin } from '#modules/garmin';
 import { chosenMetrics } from '#modules/metrics';
 import { createSettingsStore, WristlogSettingTab } from '#modules/settings';
@@ -8,6 +9,7 @@ import { createDailyValuesRepository, createRawDataRepository } from '#modules/s
 import { createSync } from '#modules/sync';
 
 import { helpLinks } from './help-links.ts';
+import { registerCards } from './register-cards.ts';
 import { registerDashboards } from './register-dashboards.ts';
 import { registerSync } from './register-sync.ts';
 import { watchChanges } from './watch-changes.ts';
@@ -56,7 +58,7 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
     reloadSettings: settings.reload,
     onChange: announceChange,
   });
-  registerDashboards(plugin, {
+  const source: DashboardSource = {
     links,
     readDays: dailyValues.readDays,
     preferences: () => {
@@ -70,5 +72,7 @@ export const startApp = async (plugin: Plugin): Promise<void> => {
 
       return () => listeners.delete(listener);
     },
-  });
+  };
+  registerDashboards(plugin, source);
+  registerCards(plugin, source);
 };

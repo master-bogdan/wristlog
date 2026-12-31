@@ -13,10 +13,15 @@ const FEWEST_UNUSUAL_DAYS = 2;
 
 const currentOf = (
   { isWeekly, isOccasional, changesDuringDay }: CardDefinition,
-  { dates, values }: CardHistory,
+  { dates, values, isLastDayOver }: CardHistory,
 ): Current => {
+  const lastDay = formatDay(dates.at(-1) ?? '');
+
   if (isWeekly) {
-    return { label: 'Last 7 days', value: totalOf(values.slice(-DAYS_PER_WEEK)) };
+    return {
+      label: isLastDayOver ? `7 days up to ${lastDay}` : 'Last 7 days',
+      value: totalOf(values.slice(-DAYS_PER_WEEK)),
+    };
   }
 
   if (isOccasional) {
@@ -26,13 +31,19 @@ const currentOf = (
     return { label: date ? `Latest, ${formatDay(date)}` : 'Latest', value: values[last] ?? null };
   }
 
-  return { label: changesDuringDay ? 'So far today' : 'Today', value: values.at(-1) ?? null };
+  const value = values.at(-1) ?? null;
+
+  if (isLastDayOver) {
+    return { label: lastDay, value };
+  }
+
+  return { label: changesDuringDay ? 'So far today' : 'Today', value };
 };
 
 /** Compares the number with the goal or the usual range. */
 const noteOf = (
   definition: CardDefinition,
-  { goals, ranges }: CardHistory,
+  { goals, ranges, isLastDayOver }: CardHistory,
   value: number | null,
 ): CardModel['note'] => {
   const { goal, watchFor, changesDuringDay } = definition;
@@ -40,7 +51,10 @@ const noteOf = (
   const range = ranges.at(-1) ?? null;
 
   if (value === null) {
-    return { text: 'No value for today yet', isUnwanted: false };
+    return {
+      text: isLastDayOver ? 'No value for this day' : 'No value for today yet',
+      isUnwanted: false,
+    };
   }
 
   if (goal && target !== null) {
@@ -58,7 +72,7 @@ const noteOf = (
 
   const usual = showRange(definition, range);
 
-  if (changesDuringDay) {
+  if (changesDuringDay && !isLastDayOver) {
     return { text: `Usually ${usual} for a whole day`, isUnwanted: false };
   }
 

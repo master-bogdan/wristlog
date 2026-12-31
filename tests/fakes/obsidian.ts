@@ -31,6 +31,8 @@ export const world = {
   progress: [] as string[],
   isProgressOpen: false,
   requests: [] as Request[],
+  /** What the open list offers. */
+  choices: [] as { name: string; choose: () => void }[],
   garmin: (_request: Request): Answer => ({ status: 404, text: '' }),
 };
 
@@ -42,6 +44,7 @@ export const resetWorld = (): void => {
   world.lastingNotices.length = 0;
   world.isProgressOpen = false;
   world.requests.length = 0;
+  world.choices = [];
 };
 
 type Response = Required<Answer> & { arrayBuffer: ArrayBuffer };
@@ -280,7 +283,6 @@ type ViewState = { type: string };
 
 export abstract class ItemView {
   readonly contentEl = Object.assign(document.createElement('div'), { addClass: () => undefined });
-  readonly app = { workspace: { on: () => undefined } };
 
   constructor() {
     // Obsidian asks for the type here, before the fields of the plugin's own class exist.
@@ -292,10 +294,6 @@ export abstract class ItemView {
 
   register(): void {
     // A closed tab is not part of these tests.
-  }
-
-  registerEvent(): void {
-    // Neither is a change of theme.
   }
 }
 
@@ -309,6 +307,53 @@ export const debounce = (run: () => void, wait: number): (() => void) => {
     timer = setTimeout(run, wait);
   };
 };
+
+type Editor = { getCursor: () => { ch: number }; replaceSelection: (text: string) => void };
+type Command = {
+  name: string;
+  callback?: () => Promise<void>;
+  editorCallback?: (editor: Editor) => void;
+};
+type BlockContext = { addChild: (child: MarkdownRenderChild) => void };
+type BlockProcessor = (text: string, element: HTMLElement, context: BlockContext) => void;
+
+export abstract class MarkdownRenderChild {
+  readonly containerEl: HTMLElement;
+  readonly #whenUnloaded: (() => void)[] = [];
+
+  constructor(element: HTMLElement) {
+    this.containerEl = Object.assign(element, { addClass: () => undefined });
+  }
+
+  abstract onload(): void;
+  abstract onunload(): void;
+
+  register(listener: () => void): void {
+    this.#whenUnloaded.push(listener);
+  }
+
+  unload(): void {
+    this.#whenUnloaded.forEach((listener) => listener());
+    this.onunload();
+  }
+}
+
+export abstract class FuzzySuggestModal<Item> {
+  abstract getItems(): Item[];
+  abstract getItemText(item: Item): string;
+  abstract onChooseItem(item: Item): void;
+
+  setPlaceholder(): void {
+    // Tests choose by name.
+  }
+
+  open(): void {
+    world.choices = this.getItems().map((item) => ({
+      name: this.getItemText(item),
+      choose: () => this.onChooseItem(item),
+    }));
+  }
+}
 
 export class Plugin {
   readonly #fileListeners: FileListener[] = [];
@@ -326,10 +371,12 @@ export class Plugin {
       getLeavesOfType: (type: string) => this.leaves.filter((leaf) => leaf.type === type),
       getLeaf: () => this.#newLeaf(),
       revealLeaf: () => Promise.resolve(),
+      on: () => undefined,
     },
   };
   readonly tabs: PluginSettingTab[] = [];
-  readonly #commands = new Map<string, () => Promise<void>>();
+  readonly #commands = new Map<string, Command>();
+  readonly #blocks = new Map<string, BlockProcessor>();
   readonly #whenReady: (() => void)[] = [];
   readonly #whenUnloaded: (() => void)[] = [];
   readonly manifest = { version: '0.1.0' };
@@ -355,8 +402,29 @@ export class Plugin {
     this.tabs.push(tab);
   }
 
-  addCommand({ name, callback }: { name: string; callback: () => Promise<void> }): void {
-    this.#commands.set(name, callback);
+  addCommand(command: Command): void {
+    this.#commands.set(command.name, command);
+  }
+
+  registerMarkdownCodeBlockProcessor(language: string, processor: BlockProcessor): void {
+    this.#blocks.set(language, processor);
+  }
+
+  /** Opens a note with one code block. */
+  openNote(language: string, text: string): MarkdownRenderChild {
+    const children: MarkdownRenderChild[] = [];
+    this.#blocks.get(language)?.(text, document.createElement('div'), {
+      addChild: (child) => children.push(child),
+    });
+    const [child] = children;
+
+    if (!child) {
+      throw new Error(`Nothing draws "${language}" blocks.`);
+    }
+
+    child.onload();
+
+    return child;
   }
 
   register(listener: () => void): void {
@@ -409,13 +477,26 @@ export class Plugin {
 
   /** Runs a command from the command palette. */
   async run(name: string): Promise<void> {
-    const command = this.#commands.get(name);
+    const command = this.#commands.get(name)?.callback;
 
     if (!command) {
       throw new Error(`There is no command "${name}".`);
     }
 
     await command();
+  }
+
+  /** Runs a command in a note that already has some text. Returns the new text. */
+  runInNote(name: string, text: string): { text: () => string } {
+    let note = text;
+    this.#commands.get(name)?.editorCallback?.({
+      getCursor: () => ({ ch: note.length - (note.lastIndexOf('\n') + 1) }),
+      replaceSelection: (added) => {
+        note += added;
+      },
+    });
+
+    return { text: () => note };
   }
 
   /** Obsidian has finished opening the vault. */

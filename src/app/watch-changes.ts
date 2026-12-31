@@ -14,7 +14,7 @@ type WatchChangesInput = {
 
 /**
  * Notices what this plugin didn't do itself: another device changed data or settings and
- * Obsidian Sync brought them here, or a new day started.
+ * Obsidian Sync brought them here, the theme changed or a new day started.
  */
 export const watchChanges = (
   plugin: Plugin,
@@ -34,6 +34,7 @@ export const watchChanges = (
     plugin.registerEvent(vault.on('modify', checkFile));
   });
 
+  plugin.registerEvent(workspace.on('css-change', onChange));
   plugin.onExternalSettingsChange = async () => {
     await reloadSettings();
     onChange();

@@ -972,6 +972,76 @@ describe('dashboards', () => {
   });
 });
 
+describe('cards in notes', () => {
+  const show = async (plugin: Plugin, text: string): Promise<string> => {
+    const note = plugin.openNote('wristlog', text);
+    await vi.advanceTimersByTimeAsync(0);
+
+    return note.containerEl.textContent ?? '';
+  };
+
+  it('shows today and updates after a sync', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.openNote('wristlog', 'card: Steps');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(note.containerEl.textContent).toContain('No value for today yet');
+
+    await plugin.run('Sync now');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(note.containerEl.textContent).toContain('So far today');
+  });
+
+  it('keeps showing the day of an old note', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    const text = await show(plugin, 'card: sleep\ndate: 2026-12-29');
+
+    expect(text).toContain('Dec 29');
+    expect(text).toContain('7 h 30 min');
+  });
+
+  it('shows a period with its numbers', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(await show(plugin, 'card: steps\nperiod: 7 days')).toContain('Show numbers');
+  });
+
+  it('says what is wrong instead of showing nothing', async () => {
+    const { plugin } = await startWithKey({ metrics: { sleep: false } });
+
+    expect(await show(plugin, 'card: mood')).toContain('Wristlog: There is no card "mood".');
+    expect(await show(plugin, 'card: sleep')).toBe('Wristlog: This metric is off in the settings.');
+  });
+
+  it('stops when the note is closed', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.openNote('wristlog', 'card: steps');
+    note.unload();
+    await vi.advanceTimersByTimeAsync(0);
+    await plugin.run('Sync now');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(note.containerEl.textContent).toBe('');
+  });
+
+  it('inserts a block that works, for a metric that is on', async () => {
+    const { plugin } = await startWithKey({ metrics: { sleep: false } });
+    const note = plugin.runInNote('Insert card', '# Today\nHow I slept: ');
+    expect(world.choices.map(({ name }) => name)).not.toContain('Sleep');
+
+    world.choices.find(({ name }) => name === 'Resting heart rate')?.choose();
+
+    expect(note.text()).toBe(
+      '# Today\nHow I slept: \n```wristlog\ncard: restingHeartRate\nperiod: today\n```\n',
+    );
+    const [, block = ''] = /```wristlog\n([^`]*)```/.exec(note.text()) ?? [];
+    expect(await show(plugin, block)).toContain('Resting heart rate');
+  });
+});
+
 describe('Rebuild daily files', () => {
   it('gives the same result without contacting Garmin', async () => {
     const { plugin } = await startWithKey();

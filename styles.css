@@ -7,7 +7,7 @@
 }
 
 /* Chart colors. Checked for color blindness and contrast on Obsidian's default backgrounds. */
-.wristlog-dashboard {
+body {
   --wristlog-blue: #257de0;
   --wristlog-orange: #f47230;
   --wristlog-aqua: #00b894;
@@ -16,10 +16,9 @@
   --wristlog-pale: #9dbfe6;
   --wristlog-band-color: rgb(120 120 120 / 16%);
   --wristlog-warning-color: #b45309;
-  container-type: inline-size;
 }
 
-.theme-dark .wristlog-dashboard {
+.theme-dark {
   --wristlog-blue: #338ced;
   --wristlog-orange: #e76624;
   --wristlog-aqua: #00a888;
@@ -30,11 +29,11 @@
   --wristlog-warning-color: #fbb315;
 }
 
-.wristlog-dashboard :is(h2, h3) {
+.wristlog-view :is(h2, h3) {
   margin: 0;
 }
 
-.wristlog-dashboard h3 {
+.wristlog-view h3 {
   font-size: var(--font-ui-medium);
 }
 
@@ -47,7 +46,7 @@
   font-size: var(--font-ui-small);
 }
 
-.wristlog-dashboard .wristlog-warning {
+.wristlog-view .wristlog-warning {
   color: var(--wristlog-warning-color);
 }
 
@@ -113,10 +112,13 @@
   list-style: none;
 }
 
-.wristlog-highlights p,
-.wristlog-panel p,
-.wristlog-note {
+/* Obsidian's styles for the text of a note are stronger than a single class. */
+.wristlog-view p {
   margin: 0;
+}
+
+.wristlog-in-note {
+  margin-block: var(--p-spacing);
 }
 
 .wristlog-panel {
@@ -208,7 +210,7 @@
   font-size: var(--h2-size);
 }
 
-.wristlog-legend {
+.wristlog-view .wristlog-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-4-1) var(--size-4-4);
@@ -217,10 +219,12 @@
   list-style: none;
 }
 
-.wristlog-legend li {
+.wristlog-view .wristlog-legend li {
   display: flex;
   align-items: center;
   gap: var(--size-4-1);
+  margin: 0;
+  padding: 0;
 }
 
 .wristlog-key {
