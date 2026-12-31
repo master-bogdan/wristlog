@@ -1,6 +1,6 @@
 import type { Plugin } from 'obsidian';
 
-import { DASHBOARDS, type DashboardSource, DashboardView } from '#modules/dashboards';
+import { DASHBOARDS, type DashboardSource, dashboardView } from '#modules/dashboards';
 
 /** Adds the two dashboards, each with a command and an icon in the ribbon. */
 export const registerDashboards = (plugin: Plugin, source: DashboardSource): void => {
@@ -14,7 +14,7 @@ export const registerDashboards = (plugin: Plugin, source: DashboardSource): voi
       await workspace.revealLeaf(leaf);
     };
 
-    plugin.registerView(type, (leaf) => new DashboardView(leaf, { dashboard, source }));
+    plugin.registerView(type, dashboardView(dashboard, source));
     plugin.addCommand({
       id: `open-${title.toLowerCase()}`,
       name: `Open ${title} dashboard`,

@@ -3,9 +3,10 @@ import { Notice, type Plugin } from 'obsidian';
 import { type Problem, showProblem } from '#infra';
 import { GarminKeyError, GarminLimitError } from '#modules/garmin';
 import type { SettingsStore } from '#modules/settings';
-import { isSyncDue, type Sync } from '#modules/sync';
+import { isSyncDue, type Progress, type Sync } from '#modules/sync';
 
 const CHECK_EVERY_MS = 5 * 60_000;
+/** Used when Garmin doesn't say how long to wait. */
 const WAIT_AFTER_LIMIT_MS = 60 * 60_000;
 
 type RegisterSyncInput = {
@@ -33,10 +34,11 @@ export const registerSync = (
   let lastProblem: string | undefined;
   let progress: Notice | null = null;
 
-  const onProgress = (daysDone: number): void => {
+  const onProgress = ({ stage, daysDone }: Progress): void => {
     const { howFarBack } = settings.current();
     const total = howFarBack === 'everything' ? '' : ` of ${howFarBack}`;
-    const message = `Importing from Garmin: ${daysDone}${total} days`;
+    const what = stage === 'details' ? 'Importing details' : 'Importing';
+    const message = `${what} from Garmin: ${daysDone}${total} days`;
     // A duration of 0 keeps the message open until the import ends.
     progress = progress?.setMessage(message) ?? new Notice(message, 0);
   };
@@ -64,9 +66,16 @@ export const registerSync = (
       }
 
       if (error instanceof GarminLimitError) {
-        resumeAt = Date.now() + WAIT_AFTER_LIMIT_MS;
+        resumeAt = Date.now() + (error.waitMs ?? WAIT_AFTER_LIMIT_MS);
+        const time = new Date(resumeAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
 
-        return { title: 'Wristlog sync paused', text: error.message };
+        return {
+          title: 'Wristlog sync paused',
+          text: `${error.message} Everything so far is saved. Wristlog continues at about ${time}.`,
+        };
       }
 
       throw error;

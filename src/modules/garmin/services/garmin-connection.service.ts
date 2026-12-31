@@ -14,8 +14,12 @@ export class GarminKeyError extends Error {
 }
 
 export class GarminLimitError extends Error {
-  constructor() {
-    super('Garmin is limiting requests. Wristlog continues in about an hour.');
+  /** How long Garmin asks to wait, if it says so. */
+  readonly waitMs: number | null;
+
+  constructor(waitMs: number | null = null) {
+    super('Garmin is limiting requests.');
+    this.waitMs = waitMs;
   }
 }
 
@@ -39,9 +43,14 @@ export class GarminSilenceError extends Error {
   }
 }
 
-const assertSuccess = (status: number): void => {
+type Answer = Awaited<ReturnType<SendRequest>>;
+
+const assertSuccess = ({ status, headers }: Answer): void => {
   if (status === 429) {
-    throw new GarminLimitError();
+    const name = Object.keys(headers).find((header) => header.toLowerCase() === 'retry-after');
+    const seconds = Number(name ? headers[name] : undefined);
+
+    throw new GarminLimitError(seconds > 0 ? seconds * 1000 : null);
   }
 
   if (status < 200 || status >= 300) {
@@ -105,10 +114,10 @@ export const connectToGarmin = async (
     throw new GarminKeyError();
   }
 
-  assertSuccess(login.status);
+  assertSuccess(login);
   const token = login.text.trim();
 
-  const get = async (path: string, accept: string): ReturnType<SendRequest> => {
+  const get = async (path: string, accept: string): Promise<Answer> => {
     const response = await send({
       method: 'GET',
       url: `${BASE_URL}${path}`,
@@ -116,7 +125,7 @@ export const connectToGarmin = async (
     });
 
     if (response.status !== 404) {
-      assertSuccess(response.status);
+      assertSuccess(response);
     }
 
     return response;

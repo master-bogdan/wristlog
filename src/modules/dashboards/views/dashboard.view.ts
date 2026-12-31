@@ -32,86 +32,86 @@ export type DashboardSource = {
   onChange: (listener: () => void) => () => void;
 };
 
-type DashboardViewInput = { dashboard: Dashboard; source: DashboardSource };
+/**
+ * Obsidian asks for the type of a tab before the fields of its class exist, so the type comes from
+ * this function and not from a field.
+ */
+export const dashboardView = (
+  { type, title, icon, chartsFor }: Dashboard,
+  source: DashboardSource,
+): ((leaf: WorkspaceLeaf) => ItemView) => {
+  class DashboardView extends ItemView {
+    override icon = icon;
 
-export class DashboardView extends ItemView {
-  readonly #dashboard: Dashboard;
-  readonly #source: DashboardSource;
+    override getViewType(): string {
+      return type;
+    }
 
-  constructor(leaf: WorkspaceLeaf, { dashboard, source }: DashboardViewInput) {
-    super(leaf);
-    this.#dashboard = dashboard;
-    this.#source = source;
-    this.icon = dashboard.icon;
-  }
+    override getDisplayText(): string {
+      return title;
+    }
 
-  override getViewType(): string {
-    return this.#dashboard.type;
-  }
+    override async onOpen(): Promise<void> {
+      this.contentEl.addClass('wristlog-dashboard');
+      this.register(source.onChange(() => void this.#show()));
+      this.registerEvent(this.app.workspace.on('css-change', () => void this.#show()));
+      await this.#show();
+    }
 
-  override getDisplayText(): string {
-    return this.#dashboard.title;
-  }
+    override onClose(): Promise<void> {
+      render(null, this.contentEl);
 
-  override async onOpen(): Promise<void> {
-    this.contentEl.addClass('wristlog-dashboard');
-    this.register(this.#source.onChange(() => void this.#show()));
-    this.registerEvent(this.app.workspace.on('css-change', () => void this.#show()));
-    await this.#show();
-  }
+      return Promise.resolve();
+    }
 
-  override onClose(): Promise<void> {
-    render(null, this.contentEl);
+    async #show(): Promise<void> {
+      try {
+        await this.#showDays();
+      } catch (error) {
+        const text = error instanceof Error ? error.message : 'The data could not be read.';
+        render(h('p', { class: 'wristlog-empty' }, text), this.contentEl);
+      }
+    }
 
-    return Promise.resolve();
-  }
+    async #showDays(): Promise<void> {
+      // "sv-SE" writes the day where the person is now as YYYY-MM-DD.
+      const today: CalendarDay = new Date().toLocaleDateString('sv-SE');
+      const from = weekOf(addDays(today, 1 - LONGEST_PERIOD));
+      const days = await source.readDays({ from, to: today });
 
-  async #show(): Promise<void> {
-    try {
-      await this.#showDays();
-    } catch (error) {
-      const text = error instanceof Error ? error.message : 'The data could not be read.';
-      render(h('p', { class: 'wristlog-empty' }, text), this.contentEl);
+      render(
+        h(DashboardPage, {
+          title,
+          theme: this.#readTheme(),
+          hasDays: Object.keys(days).length > 0,
+          chartsFor: (period) => chartsFor({ days, today, period, ...source.preferences() }),
+        }),
+        this.contentEl,
+      );
+    }
+
+    /** A canvas can't use CSS variables, so their current values are read. */
+    #readTheme(): ChartTheme {
+      const style = getComputedStyle(this.contentEl);
+      const read = (name: string): string => style.getPropertyValue(name).trim();
+
+      return {
+        series: {
+          blue: read('--wristlog-blue'),
+          orange: read('--wristlog-orange'),
+          aqua: read('--wristlog-aqua'),
+          violet: read('--wristlog-violet'),
+          gray: read('--wristlog-gray'),
+        },
+        band: read('--wristlog-band'),
+        text: read('--text-normal'),
+        mutedText: read('--text-muted'),
+        grid: read('--background-modifier-border'),
+        surface: read('--background-primary'),
+        font: style.fontFamily,
+      };
     }
   }
 
-  async #showDays(): Promise<void> {
-    // "sv-SE" writes the day where the person is now as YYYY-MM-DD.
-    const today: CalendarDay = new Date().toLocaleDateString('sv-SE');
-    const from = weekOf(addDays(today, 1 - LONGEST_PERIOD));
-    const days = await this.#source.readDays({ from, to: today });
-    const { title, chartsFor } = this.#dashboard;
-
-    render(
-      h(DashboardPage, {
-        title,
-        theme: this.#readTheme(),
-        hasDays: Object.keys(days).length > 0,
-        chartsFor: (period) => chartsFor({ days, today, period, ...this.#source.preferences() }),
-      }),
-      this.contentEl,
-    );
-  }
-
-  /** A canvas can't use CSS variables, so their current values are read. */
-  #readTheme(): ChartTheme {
-    const style = getComputedStyle(this.contentEl);
-    const read = (name: string): string => style.getPropertyValue(name).trim();
-
-    return {
-      series: {
-        blue: read('--wristlog-blue'),
-        orange: read('--wristlog-orange'),
-        aqua: read('--wristlog-aqua'),
-        violet: read('--wristlog-violet'),
-        gray: read('--wristlog-gray'),
-      },
-      band: read('--wristlog-band'),
-      text: read('--text-normal'),
-      mutedText: read('--text-muted'),
-      grid: read('--background-modifier-border'),
-      surface: read('--background-primary'),
-      font: style.fontFamily,
-    };
-  }
-}
+  return (leaf) => new DashboardView(leaf);
+};

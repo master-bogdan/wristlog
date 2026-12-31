@@ -1,8 +1,7 @@
-import { addDays, type CalendarDay, type DayRange, daysIn } from '#common';
+import { addDays, type DayRange, daysIn } from '#common';
 
 import type { DatedItem, Dataset } from '../constants/datasets.constants.ts';
 import {
-  GarminFormatError,
   GarminLimitError,
   GarminStatusError,
   type ReadGarmin,
@@ -10,19 +9,7 @@ import {
 } from './garmin-connection.service.ts';
 
 type ReadPeriodInput = { read: ReadGarmin; dataset: Dataset; range: DayRange };
-type SingleRequest = {
-  day: CalendarDay;
-  path: string;
-  toItem?: (answer: object) => object;
-};
-type ReadOneByOneInput = {
-  read: ReadGarmin;
-  requests: readonly SingleRequest[];
-  /** True when a refusal means the person has no access to any of it. */
-  stopsWhenRefused: boolean;
-};
-
-export type Period = { items: DatedItem[]; failures: { range: DayRange; reason: string }[] };
+type Period = { items: DatedItem[]; failures: { range: DayRange; reason: string }[] };
 
 const readItems = async ({ read, dataset, range }: ReadPeriodInput): Promise<DatedItem[]> => {
   const items: DatedItem[] = [];
@@ -63,47 +50,4 @@ export const readPeriod = async ({ read, dataset, range }: ReadPeriodInput): Pro
       failures: [...first.failures, ...second.failures],
     };
   }
-};
-
-/** For data that needs a request per day or per activity. */
-export const readOneByOne = async ({
-  read,
-  requests,
-  stopsWhenRefused,
-}: ReadOneByOneInput): Promise<Period> => {
-  const period: Period = { items: [], failures: [] };
-  let refusal: string | null = null;
-
-  for (const { day, path, toItem } of requests) {
-    const range = { from: day, to: day };
-
-    if (refusal !== null) {
-      period.failures.push({ range, reason: refusal });
-      continue;
-    }
-
-    try {
-      const answer = await read(path);
-
-      if (typeof answer !== 'object') {
-        throw new GarminFormatError('not a list or an object');
-      }
-
-      if (answer !== null) {
-        period.items.push({ day, item: toItem ? toItem(answer) : answer });
-      }
-    } catch (error) {
-      if (error instanceof GarminLimitError) {
-        throw error;
-      }
-
-      const reason = reasonFor(error);
-      const isRefusal =
-        stopsWhenRefused && error instanceof GarminStatusError && error.status === 403;
-      refusal = isRefusal ? reason : null;
-      period.failures.push({ range, reason });
-    }
-  }
-
-  return period;
 };

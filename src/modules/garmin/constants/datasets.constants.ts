@@ -130,40 +130,57 @@ export const DATASETS: readonly Dataset[] = [
 type DayDataset = {
   id: DatasetId;
   name: string;
-  /** Requested when at least one of these metrics is on. */
-  metrics: readonly MetricId[];
+  metric: MetricId;
   /** Null for a day that needs no request. */
   path: (day: CalendarDay, today: CalendarDay) => string | null;
 };
+
+const isSunday = (day: CalendarDay): boolean => new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
 
 export const DAY_DATASETS: readonly DayDataset[] = [
   {
     id: 'fitnessAge',
     name: 'fitness age',
-    metrics: ['fitnessAge'],
-    path: (day) => `/fitnessage-service/fitnessage/v2/${day}`,
+    metric: 'fitnessAge',
+    // It changes slowly, so one day a week is enough for the past.
+    path: (day, today) =>
+      day === today || isSunday(day) ? `/fitnessage-service/fitnessage/v2/${day}` : null,
   },
   {
     id: 'heartRateZones',
     name: 'heart rate zones',
-    metrics: ['heartRateZones'],
+    metric: 'heartRateZones',
     // Garmin gives only the zones that apply now, so they are saved with today.
     path: (day, today) => (day === today ? '/biometric-service/heartRateZones/v2' : null),
   },
   {
     id: 'foodLogs',
     name: 'food logs',
-    metrics: ['foodLogs'],
+    metric: 'foodLogs',
     path: (day) => `/nutrition-service/food/logs/${day}?includeMedia=false`,
   },
   {
     id: 'menstrualCycle',
     name: 'menstrual cycle',
-    metrics: ['menstrualCycle'],
+    metric: 'menstrualCycle',
     path: (day, today) =>
       `/periodichealth-service/menstrualcycle/dayview/${day}?todayDate=${today}`,
   },
 ];
+
+export const WORKOUTS_NAME = 'workouts';
+export const ORIGINAL_FILE_NAME = 'original activity file';
+
+/** Details take a request per day or activity. Everything else comes for many days at once. */
+export const DETAIL_METRICS: readonly MetricId[] = [
+  ...DAY_DATASETS.map(({ metric }) => metric),
+  'workouts',
+  'originalFiles',
+];
+const DETAIL_NAMES = [...DAY_DATASETS.map(({ name }) => name), WORKOUTS_NAME, ORIGINAL_FILE_NAME];
+
+export const isDetailProblem = (problem: string): boolean =>
+  DETAIL_NAMES.some((name) => problem.startsWith(name));
 
 /** Left out of saved activities unless the person turns activity location on. */
 export const LOCATION_FIELDS: ReadonlySet<string> = new Set([

@@ -18,6 +18,8 @@ type Definition = {
 
 type Request = { method: string; url: string; headers: Record<string, string> };
 
+type Answer = { status: number; text: string; headers?: Record<string, string> };
+
 /** The outside world a test controls and looks at. */
 export const world = {
   /** Messages that stay until the person clicks them. */
@@ -29,7 +31,7 @@ export const world = {
   progress: [] as string[],
   isProgressOpen: false,
   requests: [] as Request[],
-  garmin: (_request: Request): { status: number; text: string } => ({ status: 404, text: '' }),
+  garmin: (_request: Request): Answer => ({ status: 404, text: '' }),
 };
 
 export const resetWorld = (): void => {
@@ -42,13 +44,18 @@ export const resetWorld = (): void => {
   world.requests.length = 0;
 };
 
-type Response = { status: number; text: string; arrayBuffer: ArrayBuffer };
+type Response = Required<Answer> & { arrayBuffer: ArrayBuffer };
 
 export const requestUrl = (request: Request): Promise<Response> => {
   world.requests.push(request);
-  const { status, text } = world.garmin(request);
+  const { status, text, headers = {} } = world.garmin(request);
 
-  return Promise.resolve({ status, text, arrayBuffer: new TextEncoder().encode(text).buffer });
+  return Promise.resolve({
+    status,
+    text,
+    headers,
+    arrayBuffer: new TextEncoder().encode(text).buffer,
+  });
 };
 
 export const normalizePath = (path: string): string => path.replace(/\/+/g, '/');
@@ -270,6 +277,12 @@ export abstract class ItemView {
   readonly contentEl = Object.assign(document.createElement('div'), { addClass: () => undefined });
   readonly app = { workspace: { on: () => undefined } };
 
+  constructor() {
+    // Obsidian asks for the type here, before the fields of the plugin's own class exist.
+    this.getViewType();
+  }
+
+  abstract getViewType(): string;
   abstract onOpen(): Promise<void>;
 
   register(): void {
