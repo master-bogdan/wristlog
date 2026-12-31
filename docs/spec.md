@@ -123,8 +123,8 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 | 6. Public repository     | Steps 3 to 5 working, with tests and a README                                                             | 2027-02-01 |
 | 7. Dashboards            | Presets, today, trends, usual ranges, dashboards people can build, cards in notes                         | 2027-02-10 |
 | 8. Security review       | Findings fixed and signed off                                                                             | 2027-02-14 |
-| 9. Daily use             | Two weeks of real use, demo recorded                                                                      | 2027-02-28 |
-| 10. Release              | Submitted to the Obsidian plugin directory                                                                | 2027-02-28 |
+| 9. First release         | 0.1.0 published and submitted to the Obsidian plugin directory                                            | After 8    |
+| 10. Use and feedback     | Two weeks of real use, feedback from the first users, demo recorded                                       | 2027-02-28 |
 
 Automated tests are written with each step and use made-up data. Obsidian decides when the plugin is listed, so the listing may come after the due date.
 

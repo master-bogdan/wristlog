@@ -33,7 +33,7 @@ _All pictures show made-up data._
 ## Install
 
 > [!NOTE]
-> Wristlog isn't in Obsidian's plugin list yet, and the first release is being prepared. Until it is out, you can [build it yourself](CONTRIBUTING.md).
+> Wristlog is new and isn't in Obsidian's plugin list yet. Until it is, install it by hand.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/master-bogdan/wristlog/releases/latest).
 2. Put them in the folder `.obsidian/plugins/wristlog` of your vault.
@@ -91,7 +91,7 @@ More in [SECURITY.md](SECURITY.md).
 
 ## Help
 
-[Report a bug](https://github.com/master-bogdan/wristlog/issues/new?template=bug.yml) or [contact me](https://master-bogdan.github.io/contacts/). Issues are public, so leave out your Garmin key and your health data.
+[Report a bug](https://github.com/master-bogdan/wristlog/issues/new?template=bug.yml), [share an idea](https://github.com/master-bogdan/wristlog/issues/new?template=idea.yml) or [contact me](https://master-bogdan.github.io/contacts/). This is the first version, so tell me what is missing or confusing. Issues are public, so leave out your Garmin key and your health data.
 
 ## Documentation
 
