@@ -1053,22 +1053,40 @@ describe('dashboards', () => {
   });
 });
 
-describe('cards in notes', () => {
+describe('widgets in notes', () => {
+  const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0);
+
   const show = async (plugin: Plugin, text: string): Promise<string> => {
     const note = plugin.openNote('wristlog', text);
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     return note.containerEl.textContent ?? '';
   };
 
+  /** Clicks a button in the open window by the start of its text or its label. */
+  const press = async (name: string): Promise<void> => {
+    const button = [...(world.window?.contentEl.querySelectorAll('button') ?? [])].find((other) =>
+      (other.getAttribute('aria-label') ?? other.textContent ?? '').startsWith(name),
+    );
+
+    if (!button) {
+      throw new Error(`The window has no button "${name}".`);
+    }
+
+    button.click();
+    await settle();
+  };
+  const stage = (): string =>
+    world.window?.contentEl.querySelector('.wristlog-stage')?.textContent ?? '';
+
   it('shows today and updates after a sync', async () => {
     const { plugin } = await startWithKey();
     const note = plugin.openNote('wristlog', 'card: Steps');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     expect(note.containerEl.textContent).toContain('No value for today yet');
 
     await plugin.run('Sync now');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     expect(note.containerEl.textContent).toContain('So far today');
   });
@@ -1090,6 +1108,18 @@ describe('cards in notes', () => {
     expect(await show(plugin, 'card: steps\nperiod: 7 days')).toContain('Show numbers');
   });
 
+  it('shows every kind of widget', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(await show(plugin, 'widget: workouts\nperiod: week')).toContain('1 × Running');
+    expect(await show(plugin, 'widget: worth a look')).toContain('Nothing stands out.');
+    expect(await show(plugin, 'widget: what changed')).toContain('Last 30 days');
+    expect(
+      await show(plugin, 'widget: own card\ntitle: Mine\nvalues: Steps, Running distance'),
+    ).toContain('Mine');
+  });
+
   it('says what is wrong instead of showing nothing', async () => {
     const { plugin } = await startWithKey({ metrics: { sleep: false } });
 
@@ -1101,25 +1131,120 @@ describe('cards in notes', () => {
     const { plugin } = await startWithKey();
     const note = plugin.openNote('wristlog', 'card: steps');
     note.unload();
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
     await plugin.run('Sync now');
-    await vi.advanceTimersByTimeAsync(0);
+    await settle();
 
     expect(note.containerEl.textContent).toBe('');
   });
 
-  it('inserts a block that works, for a metric that is on', async () => {
-    const { plugin } = await startWithKey({ metrics: { sleep: false } });
-    const note = plugin.runInNote('Insert card', '# Today\nHow I slept: ');
-    expect(world.choices.map(({ name }) => name)).not.toContain('Sleep');
+  it('inserts what the window shows, for metrics that are on', async () => {
+    const { plugin } = await startWithKey({ metrics: { hrv: false } });
+    await plugin.run('Sync now');
+    const note = plugin.runInNote('Insert widget', '# Any note\nHow I train: ');
+    await settle();
+    expect(world.window?.title).toBe('Insert widget');
+    expect(world.window?.contentEl.textContent).not.toContain('Heart rate variability');
 
-    world.choices.find(({ name }) => name === 'Resting heart rate')?.choose();
+    await press('Resting heart rate');
+    await press('30 days');
+    expect(stage()).toContain('Resting heart rate');
+    expect(stage()).toContain('Last 30 days');
+    await press('Insert');
 
+    expect(world.window).toBeNull();
     expect(note.text()).toBe(
-      '# Today\nHow I slept: \n```wristlog\ncard: restingHeartRate\nperiod: today\n```\n',
+      '# Any note\nHow I train: \n```wristlog\ncard: Resting heart rate\nperiod: 30 days\n```\n',
     );
     const [, block = ''] = /```wristlog\n([^`]*)```/.exec(note.text()) ?? [];
     expect(await show(plugin, block)).toContain('Resting heart rate');
+  });
+
+  it('makes a card of the values a person picks', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+
+    await press('Remove Stress');
+    await press('+ Add value');
+    await press('Running distance');
+    await press('Insert');
+
+    expect(note.text()).toContain('values: Sleep score, Overnight HRV, Running distance');
+  });
+
+  it('makes a widget static, for earlier days too', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+    await press('Week');
+    await press('Static');
+    await press('Earlier');
+    expect(stage()).toContain('Dec 21 – Dec 27');
+    await press('Insert');
+
+    expect(note.text()).toContain('period: week\ndate: 2026-12-23');
+  });
+
+  it('never offers a day alone for what changed', async () => {
+    const { plugin } = await startWithKey();
+    const note = plugin.runInNote('Insert widget', '');
+    await settle();
+    await press('Day');
+    await press('What changed');
+    await expect(press('Day')).rejects.toThrow('no button');
+    await press('Insert');
+
+    expect(note.text()).toContain('widget: what changed\nperiod: 30 days');
+  });
+
+  describe('the pencil', () => {
+    const NOTE = 'Before\n```wristlog\ncard: Steps\nperiod: 7 days\n```\nAfter';
+
+    /** Opens the window for the widget in the note and changes its period. */
+    const edit = async (section: { lineStart: number; lineEnd: number } | null): Promise<void> => {
+      const { plugin } = await startWithKey();
+      world.files.set('Note.md', NOTE);
+      const widget = plugin.openNote(
+        'wristlog',
+        'card: Steps\nperiod: 7 days',
+        section && { text: NOTE, ...section },
+      );
+      await settle();
+      widget.containerEl.querySelector<HTMLButtonElement>('.wristlog-edit')?.click();
+      await settle();
+    };
+
+    it('changes the widget in its place', async () => {
+      await edit({ lineStart: 1, lineEnd: 4 });
+      expect(world.window?.title).toBe('Edit widget');
+      await press('Month');
+      await press('Save');
+
+      expect(world.files.get('Note.md')).toBe(
+        'Before\n```wristlog\ncard: Steps\nperiod: month\n```\nAfter',
+      );
+      expect(world.notices).toEqual([]);
+    });
+
+    it('never overwrites a note that has changed in the meantime', async () => {
+      await edit({ lineStart: 1, lineEnd: 4 });
+      const changed = `A new first line\n${NOTE}`;
+      world.files.set('Note.md', changed);
+      await press('Month');
+      await press('Save');
+
+      expect(world.files.get('Note.md')).toBe(changed);
+      expect(world.notices.at(-1)).toContain('was not saved');
+    });
+
+    it('says so where Obsidian does not know the place', async () => {
+      await edit(null);
+
+      expect(world.window).toBeNull();
+      expect(world.notices.at(-1)).toContain('Edit its code block instead');
+    });
   });
 });
 

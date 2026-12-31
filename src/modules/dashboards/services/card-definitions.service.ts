@@ -7,7 +7,7 @@ import {
 } from '../utils/formats.utils.ts';
 import { bySport } from './sports.service.ts';
 
-const UNITS = {
+export const UNITS = {
   metric: {
     distance: { name: 'Kilometers', suffix: ' km', perKilometer: 1 },
     weight: { name: 'Kilograms', suffix: ' kg', perKilogram: 1 },
@@ -21,7 +21,7 @@ const UNITS = {
 } satisfies Record<Units, object>;
 
 /** Reads one number of a day by its name in the daily files. */
-const field =
+export const field =
   (name: string, factor = 1): ValueOf =>
   (day) => {
     const value = day[name];

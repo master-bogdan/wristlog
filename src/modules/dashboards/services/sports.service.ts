@@ -17,14 +17,14 @@ const FAMILIES: readonly [part: string, sport: string][] = [
   ['hiking', 'Hiking'],
 ];
 
-const sportOf = ({ type = 'other' }: Activity): string => {
+export const sportOf = ({ type = 'other' }: Activity): string => {
   const family = FAMILIES.find(([part]) => type.includes(part));
   const words = type.replaceAll('_', ' ');
 
   return family?.[1] ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 };
 
-const activitiesOf = ({ activities }: DailyValues): Activity[] =>
+export const activitiesOf = ({ activities }: DailyValues): Activity[] =>
   Array.isArray(activities) ? activities : [];
 
 /**
@@ -45,9 +45,17 @@ const mainSports = (days: DaysByDate): string[] => {
     .map(([sport]) => sport);
 };
 
-type AmountOf = (activity: Activity) => number;
+/** Every sport in the given days, the ones with the most time first in their own color. */
+export const sportColors = (days: DaysByDate): Map<string, SeriesColor> => {
+  const main = mainSports(days);
+  const sports = new Set([...main, ...Object.values(days).flatMap(activitiesOf).map(sportOf)]);
 
-const addUp = (activities: Activity[], amountOf: AmountOf): number =>
+  return new Map([...sports].map((sport, index) => [sport, SPORT_COLORS[index] ?? 'gray']));
+};
+
+export type AmountOf = (activity: Activity) => number;
+
+export const addUp = (activities: Activity[], amountOf: AmountOf): number =>
   activities.reduce((sum, activity) => sum + amountOf(activity), 0);
 
 /** The total of a day and its parts by sport. A day without activities counts as zero. */

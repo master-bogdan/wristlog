@@ -3,8 +3,8 @@ import type { DailyValues, MetricId } from '#modules/metrics';
 
 import type { ChartModel, SeriesColor } from './chart.types.ts';
 
-/** What a dashboard shows: today, or this many days up to today. */
-export type Period = 'today' | 7 | 30 | 90;
+/** One day, or this many days up to the last one. */
+export type Period = 'today' | number;
 export type Units = 'metric' | 'imperial';
 export type DaysByDate = Record<CalendarDay, DailyValues>;
 export type ValueOf = (day: DailyValues) => number | null;
@@ -36,13 +36,15 @@ export type CardDefinition = {
   changesDuringDay?: boolean;
   /** Counted per week. */
   isWeekly?: boolean;
+  /** Added up over a period instead of averaged. */
+  isTotal?: boolean;
   /** Garmin has a new value only now and then. */
   isOccasional?: boolean;
 };
 
 export type Figure = { label: string; value: string; isUnwanted?: boolean };
 
-/** Something worth a look, or a change between two periods. */
+/** An unusual value, or a change between two periods. */
 export type Highlight = { text: string; direction: 'up' | 'down'; isUnwanted: boolean };
 
 export type CardModel = {
@@ -50,7 +52,8 @@ export type CardModel = {
   title: string;
   figures: Figure[];
   note?: { text: string; isUnwanted: boolean };
-  highlight: Highlight | null;
+  /** How the average moved. Null for a single day and for a small change. */
+  change: Highlight | null;
   /** False when nothing was ever saved for it, so it isn't offered. */
   hasData: boolean;
   chart: ChartModel;

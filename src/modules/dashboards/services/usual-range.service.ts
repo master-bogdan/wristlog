@@ -3,9 +3,9 @@ import { knownOf } from '../utils/numbers.utils.ts';
 
 export type Range = { low: number; high: number };
 
-const DAYS_BEFORE = 60;
+export const DAYS_BEFORE = 60;
 /** With fewer days, almost everything would look unusual. */
-const FEWEST_DAYS = 20;
+export const FEWEST_DAYS = 20;
 const SHARE_LEFT_OUT = 0.1;
 
 /** Where the 60 days before a day were, without their highest and lowest 10%. */

@@ -31,8 +31,8 @@ export const world = {
   progress: [] as string[],
   isProgressOpen: false,
   requests: [] as Request[],
-  /** What the open list offers. */
-  choices: [] as { name: string; choose: () => void }[],
+  /** The window that is open. */
+  window: null as Modal | null,
   garmin: (_request: Request): Answer => ({ status: 404, text: '' }),
 };
 
@@ -44,7 +44,7 @@ export const resetWorld = (): void => {
   world.lastingNotices.length = 0;
   world.isProgressOpen = false;
   world.requests.length = 0;
-  world.choices = [];
+  world.window = null;
 };
 
 type Response = Required<Answer> & { arrayBuffer: ArrayBuffer };
@@ -325,7 +325,13 @@ type Command = {
   callback?: () => Promise<void>;
   editorCallback?: (editor: Editor) => void;
 };
-type BlockContext = { addChild: (child: MarkdownRenderChild) => void };
+/** Where a code block is in its note. Obsidian doesn't always know. */
+type Section = { text: string; lineStart: number; lineEnd: number };
+type BlockContext = {
+  sourcePath: string;
+  addChild: (child: MarkdownRenderChild) => void;
+  getSectionInfo: () => Section | null;
+};
 type BlockProcessor = (text: string, element: HTMLElement, context: BlockContext) => void;
 
 export abstract class MarkdownRenderChild {
@@ -349,20 +355,28 @@ export abstract class MarkdownRenderChild {
   }
 }
 
-export abstract class FuzzySuggestModal<Item> {
-  abstract getItems(): Item[];
-  abstract getItemText(item: Item): string;
-  abstract onChooseItem(item: Item): void;
+export abstract class Modal {
+  readonly modalEl = withHelpers(document.createElement('div'));
+  readonly contentEl = withHelpers(document.createElement('div'));
+  title = '';
 
-  setPlaceholder(): void {
-    // Tests choose by name.
+  abstract onOpen(): void;
+  abstract onClose(): void;
+
+  setTitle(title: string): this {
+    this.title = title;
+
+    return this;
   }
 
   open(): void {
-    world.choices = this.getItems().map((item) => ({
-      name: this.getItemText(item),
-      choose: () => this.onChooseItem(item),
-    }));
+    world.window = this;
+    this.onOpen();
+  }
+
+  close(): void {
+    world.window = null;
+    this.onClose();
   }
 }
 
@@ -375,6 +389,12 @@ export class Plugin {
       adapter,
       on: (_event: 'create' | 'modify', listener: FileListener) =>
         this.#fileListeners.push(listener),
+      getFileByPath: (path: string) => (world.files.has(path) ? { path } : null),
+      process: (file: { path: string }, change: (content: string) => string) => {
+        world.files.set(file.path, change(world.files.get(file.path) ?? ''));
+
+        return Promise.resolve();
+      },
     },
     secretStorage: { getSecret: (name: string) => world.secrets.get(name) ?? null },
     workspace: {
@@ -421,11 +441,13 @@ export class Plugin {
     this.#blocks.set(language, processor);
   }
 
-  /** Opens a note with one code block. */
-  openNote(language: string, text: string): MarkdownRenderChild {
+  /** Opens a note with one code block. Its text is given without the fences. */
+  openNote(language: string, text: string, section: Section | null = null): MarkdownRenderChild {
     const children: MarkdownRenderChild[] = [];
     this.#blocks.get(language)?.(text, document.createElement('div'), {
+      sourcePath: 'Note.md',
       addChild: (child) => children.push(child),
+      getSectionInfo: () => section,
     });
     const [child] = children;
 

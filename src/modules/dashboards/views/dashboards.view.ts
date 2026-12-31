@@ -12,13 +12,16 @@ import {
 import type { MetricId } from '#modules/metrics';
 
 import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
-import { DAYS_LOADED } from '../services/card-history.service.ts';
+import { type CardsInput, daysToLoad } from '../services/card-history.service.ts';
 import { buildCards } from '../services/cards.service.ts';
-import type { DaysByDate, SavedDashboard, Units } from '../types/card.types.ts';
+import { whatChanged, worthALook } from '../services/highlights.service.ts';
+import type { DaysByDate, Period, SavedDashboard, Units } from '../types/card.types.ts';
 import { applyTheme } from './apply-theme.ts';
 import { DashboardPage } from './dashboard-page.tsx';
 
 export const DASHBOARDS_VIEW = 'wristlog-dashboards';
+
+const LONGEST_PERIOD = 90;
 
 type Preferences = {
   metrics: readonly MetricId[];
@@ -72,7 +75,7 @@ export class DashboardsView extends ItemView {
   async #load(): Promise<void> {
     try {
       const today = currentDay();
-      const from = addDays(today, 1 - DAYS_LOADED);
+      const from = addDays(today, 1 - daysToLoad(LONGEST_PERIOD));
       this.#show({ today, days: await this.#source.readDays({ from, to: today }) });
     } catch (error) {
       render(h('p', { class: 'wristlog-empty' }, messageFor(error)), this.contentEl);
@@ -82,6 +85,14 @@ export class DashboardsView extends ItemView {
   #show(loaded: Loaded): void {
     const { metrics, units, dashboards } = this.#source.preferences();
     const hasOwn = dashboards !== null && dashboards.length > 0;
+    const inputFor = (period: Period): CardsInput => ({
+      days: loaded.days,
+      lastDay: loaded.today,
+      isLastDayOver: false,
+      period,
+      metrics,
+      units,
+    });
 
     render(
       h(DashboardPage, {
@@ -90,15 +101,14 @@ export class DashboardsView extends ItemView {
         today: loaded.today,
         theme: applyTheme(this.contentEl),
         hasDays: Object.keys(loaded.days).length > 0,
-        cardsFor: (period) =>
-          buildCards({
-            days: loaded.days,
-            lastDay: loaded.today,
-            isLastDayOver: false,
-            period,
-            metrics,
-            units,
-          }),
+        cardsFor: (period) => buildCards(inputFor(period)),
+        highlightsFor: (period, cards) =>
+          period === 'today'
+            ? worthALook(
+                inputFor(period),
+                cards.map(({ id }) => id),
+              )
+            : whatChanged(cards),
         onSave: (changed) => {
           void this.#source.saveDashboards(changed);
           // Without waiting for the file, so that a dropped card stays where it is.

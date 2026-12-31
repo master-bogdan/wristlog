@@ -1,7 +1,7 @@
 import type { CardDefinition, CardModel, Figure } from '../types/card.types.ts';
 import { showValue } from '../utils/card-texts.utils.ts';
 import { formatWhole } from '../utils/formats.utils.ts';
-import { averageOf } from '../utils/numbers.utils.ts';
+import { averageOf, totalOf } from '../utils/numbers.utils.ts';
 import { DAYS_PER_WEEK } from '../utils/weeks.utils.ts';
 import type { CardHistory } from './card-history.service.ts';
 import { trendOf } from './trend.service.ts';
@@ -39,11 +39,33 @@ const countFigures = (
     : [];
 };
 
+const totalCard = (
+  definition: CardDefinition,
+  { values }: CardHistory,
+  period: number,
+): Pick<CardModel, 'figures' | 'change'> => {
+  const before = totalOf(values.slice(-2 * period, -period));
+
+  return {
+    figures: [
+      { label: 'Total', value: showValue(definition, totalOf(values.slice(-period))) },
+      ...(before === null
+        ? []
+        : [{ label: `The ${period} days before`, value: showValue(definition, before) }]),
+    ],
+    change: null,
+  };
+};
+
 export const periodCard = (
   definition: CardDefinition,
   history: CardHistory,
   period: number,
-): Pick<CardModel, 'figures' | 'highlight'> => {
+): Pick<CardModel, 'figures' | 'change'> => {
+  if (definition.isTotal) {
+    return totalCard(definition, history, period);
+  }
+
   const { isWeekly, watchFor, second } = definition;
   const perWeek = isWeekly ? DAYS_PER_WEEK : 1;
   const average = averageOf(history.finalValues.slice(-period));
@@ -63,21 +85,21 @@ export const periodCard = (
   const counts = countFigures(definition, history, period);
 
   if (!trend) {
-    return { figures: [...figures, ...counts], highlight: null };
+    return { figures: [...figures, ...counts], change: null };
   }
 
   const direction = trend.now > trend.before ? 'up' : 'down';
   const isUnwanted = watchFor === (direction === 'up' ? 'high' : 'low');
   const difference = show(Math.abs(trend.now - trend.before));
-  const change: Figure = {
+  const comparison: Figure = {
     label: `Compared with the ${period} days before`,
     value: trend.isNotable ? `${direction === 'up' ? '↗' : '↘'} ${difference}` : '→ About the same',
     isUnwanted: trend.isNotable && isUnwanted,
   };
 
   return {
-    figures: [...figures, change, ...counts],
-    highlight: trend.isNotable
+    figures: [...figures, comparison, ...counts],
+    change: trend.isNotable
       ? {
           text: `${show(trend.now)} ${isWeekly ? 'per week' : 'on average'}, ${difference} ${direction === 'up' ? 'more' : 'less'} than before`,
           direction,

@@ -18,7 +18,7 @@ export const chartOf = (
   { days, lastDay, period }: CardsInput,
 ): ChartModel => {
   const { form, unit, format, suffix, parts, lowestOf, range, goal } = definition;
-  const { isWeekly: countsWeeks = false, isOccasional = false } = definition;
+  const { isWeekly: countsWeeks = false, isOccasional = false, isTotal = false } = definition;
   const isSmall = period === 'today';
   const smallDays = isOccasional ? OCCASIONAL_CHART_DAYS : SMALL_CHART_DAYS;
   const firstDay = addDays(lastDay, 1 - (isSmall ? smallDays : period));
@@ -40,7 +40,7 @@ export const chartOf = (
     return isWeekly ? dates.map((week) => totalOf(inWeek(values, week))) : values;
   };
 
-  const isPlain = !parts && !countsWeeks && !isOccasional;
+  const isPlain = !parts && !countsWeeks && !isOccasional && !isTotal;
   const average = shownDays.map((_, index) => {
     const end = start + index + 1;
 
