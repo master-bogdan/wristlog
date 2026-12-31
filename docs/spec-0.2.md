@@ -8,12 +8,12 @@ What 0.2.0 adds to the [v1 spec](spec.md). Everything there stays, unless this p
 
 A widget is anything a person can insert into a note. It knows nothing about the note: it needs no template and no special name.
 
-| Widget                        | Shows                                                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| A card                        | One of the cards from the dashboards, as in v1                                                                             |
-| Your own card                 | One or several values that the person picks from everything Wristlog saves, also the count, time and distance of one sport |
-| Workouts                      | The activities of a period with time, distance and average heart rate, and the count, time and distance per sport          |
-| Worth a look and What changed | What the dashboards point out, for every metric that is on. If there is nothing, the widget says so                        |
+| Widget                        | Shows                                                                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A card                        | One of the cards from the dashboards, as in v1                                                                    |
+| Your own card                 | One or several of about 50 values that the person picks, also the count, time and distance of each sport          |
+| Workouts                      | The activities of a period with time, distance and average heart rate, and the count, time and distance per sport |
+| Worth a look and What changed | What the dashboards point out, for every metric that is on. If there is nothing, the widget says so               |
 
 - **Your own card** with one value looks like a card, with a chart. With several, each value has its number, its change and, if wanted, a small chart. Values such as sleep score are averages. Values such as distance are totals.
 - **Workouts** can show all sports or one.
@@ -27,7 +27,7 @@ A widget is anything a person can insert into a note. It knows nothing about the
 - **Static** — the widget always shows the same days and has a pin with their dates. It keeps the days and not a copy of the numbers, so a day that isn't over can still change.
 - **Edit** — a pencil on every widget opens the same window again.
 
-The note holds a `wristlog` code block. A static widget has a `date` in it, and a dynamic one doesn't. Blocks from v1 work and look the same.
+The note holds a `wristlog` code block. A static widget has a `date` in it, and a dynamic one doesn't. Blocks from v1 keep working and get the pencil too.
 
 Dashboards keep their own periods.
 
@@ -63,7 +63,7 @@ Time asleep and the sleep score are checked too. Good surprises are shown as wel
 
 ## 0.2.0 is done when
 
-- [ ] Every widget works in any note, and v1 blocks look the same as before.
+- [ ] Every widget works in any note, and v1 blocks still work.
 - [ ] A static widget shows the same days a week later, and a dynamic one has moved.
 - [ ] A new import fills the dashboards of a year before Garmin asks for a break.
 - [ ] An expired key leads to one clear message.

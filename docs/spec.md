@@ -1,5 +1,7 @@
 # Wristlog v1 spec
 
+What version 0.1 does. [The 0.2 spec](spec-0.2.md) adds to it, and replaces the parts about cards in notes and about what is worth a look.
+
 Wristlog is a free, open-source Obsidian desktop plugin. It brings a person's own Garmin data into their vault as JSON files they can use anywhere, and shows it in dashboards they can change. Terms are defined in [the glossary](../GLOSSARY.md).
 
 ## What it does
@@ -66,7 +68,7 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 - With a date, it shows that day and the days before it, so a daily note keeps its own numbers.
 - The command **Insert card** offers the cards whose metric is on.
 - A mistake in the block shows what to correct.
-- [Cards in notes](cards-in-notes.md) describes the options.
+- [Widgets in notes](widgets-in-notes.md) describes the options.
 
 ### Get help
 

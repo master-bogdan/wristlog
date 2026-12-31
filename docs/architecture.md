@@ -13,7 +13,7 @@ src/
     garmin/        Garmin requests, access tokens, turning raw data into daily values
     storage/       reading and writing raw and daily files
     sync/          sync, filling missing days, schedule, rebuilding daily files
-    dashboards/    dashboards tab, cards in notes, presets, charts, units
+    dashboards/    dashboards tab, widgets in notes, presets, charts, units
     settings/      settings tab, key entry, metric switches
   infra/           Obsidian adapters: files, secure storage, network, notices
   common/          shared types, dates and unit conversion
