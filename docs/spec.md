@@ -76,8 +76,8 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 
 ### Handle problems
 
-- **Expired or rejected key** — syncing pauses, one message appears and dashboards keep working on saved data. Syncing continues when the key is replaced in the settings.
-- **Garmin limits requests** — Wristlog keeps what it has and says when it continues: after the time Garmin asks for, or after an hour. This also works when automatic sync is off. In the first real test, Garmin stopped after roughly 100 requests.
+- **Expired or rejected key** — Garmin answers the sign-in with 401, 403 or 404. Syncing pauses, one message appears and dashboards keep working on saved data. Syncing continues when the key is replaced in the settings.
+- **Garmin limits requests** — Wristlog keeps what it has and says when it continues: after the time Garmin asks for, or after an hour. This also works when automatic sync is off. In the first real test, Garmin stopped after roughly 100 requests. So older days are asked for in the longest periods Garmin allows, and saved in parts of 28 days. The dashboards of a year need about 40 requests. Workout names and fitness age need one request each and can take longer.
 - **One kind of data can't be read** — the rest is imported. Only the days Garmin fails on go without it, and the reason is shown. For older days, Wristlog asks again once a day.
 - **Missing values** — shown as gaps, never as zero.
 

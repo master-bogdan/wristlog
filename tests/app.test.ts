@@ -474,12 +474,12 @@ describe('filling missing days', () => {
     const { plugin } = await startWithKey({ howFarBack: '90' });
     await plugin.run('Sync now');
 
-    expect(periods()).toEqual([
+    expect(periods()).toEqual(['2026-12-28 2026-12-30', '2026-10-02 2026-12-27']);
+    expect(periods('dailySleep')).toEqual([
       '2026-12-28 2026-12-30',
-      '2026-11-30 2026-12-27',
-      '2026-11-02 2026-11-29',
-      '2026-10-05 2026-11-01',
-      '2026-10-02 2026-10-04',
+      '2026-11-27 2026-12-27',
+      '2026-10-27 2026-11-26',
+      '2026-10-02 2026-10-26',
     ]);
     expect(rawDays()).toHaveLength(90);
     expect(world.files.has('Wristlog/daily/2026-10.json')).toBe(true);
@@ -491,6 +491,42 @@ describe('filling missing days', () => {
     ]);
     expect(world.progress.at(-1)).toBe('Importing details from Garmin: 89 of 90 days');
     expect(world.isProgressOpen).toBe(false);
+  });
+
+  it('fills the dashboards of a year with few requests', async () => {
+    const { plugin } = await startWithKey({ howFarBack: '365' });
+    await plugin.run('Sync now');
+    const details = ['fitnessage', 'heartRateZones', 'workouts'];
+    const forDashboards = world.requests.filter(
+      ({ method, url }) => method === 'GET' && !details.some((part) => url.includes(part)),
+    );
+
+    expect(rawDays()).toHaveLength(365);
+    expect(forDashboards).toHaveLength(36);
+  });
+
+  it('saves a year in parts when Garmin refuses a long period, and tries that only once', async () => {
+    const answer = fakeGarmin();
+    world.garmin = (request) => {
+      const [from = '', to = ''] = request.url.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+      const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+
+      return request.url.includes('weight/range') && days > 28
+        ? { status: 400, text: '' }
+        : answer(request);
+    };
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    await plugin.run('Sync now');
+
+    expect(periods('weight/range')).toEqual([
+      '2026-12-28 2026-12-30',
+      '2026-10-02 2026-12-27',
+      '2026-11-30 2026-12-27',
+      '2026-11-02 2026-11-29',
+      '2026-10-05 2026-11-01',
+      '2026-10-02 2026-10-04',
+    ]);
+    expect(world.notices.at(-1)).toBe('Your Garmin data is up to date.');
   });
 
   it('reads only recent days when nothing is missing', async () => {
@@ -559,7 +595,7 @@ describe('filling missing days', () => {
   it('keeps what it has when Garmin limits requests, then continues after an hour', async () => {
     const answer = fakeGarmin();
     world.garmin = (request) =>
-      request.url.includes('2026-11-29') ? { status: 429, text: '' } : answer(request);
+      request.url.includes('2026-11-26') ? { status: 429, text: '' } : answer(request);
     const { plugin } = await startWithKey({ howFarBack: '90', syncIntervalHours: 0 });
     plugin.layoutReady();
     await plugin.run('Sync now');
@@ -577,7 +613,7 @@ describe('filling missing days', () => {
 
     await vi.advanceTimersByTimeAsync(HOUR);
     expect(rawDays()).toHaveLength(90);
-    expect(periods()).toHaveLength(4);
+    expect(periods()).toEqual(['2026-12-28 2026-12-30', '2026-10-02 2026-11-29']);
   });
 
   it('waits as long as Garmin asks for', async () => {
@@ -678,7 +714,7 @@ describe('filling missing days', () => {
     const answer = fakeGarmin();
     const { plugin } = await startWithKey({ howFarBack: '90' });
     world.garmin = (request) => {
-      if (request.url.includes('2026-11-29')) {
+      if (request.url.includes('2026-11-26')) {
         plugin.unload();
       }
 

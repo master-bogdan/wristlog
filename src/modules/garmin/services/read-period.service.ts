@@ -10,9 +10,13 @@ import {
 } from './garmin-connection.service.ts';
 
 type ReadPeriodInput = { read: ReadGarmin; dataset: Dataset; range: DayRange };
-type Period = { items: DatedItem[]; failures: { range: DayRange; reason: string }[] };
+export type PeriodItems = { items: DatedItem[]; failures: { range: DayRange; reason: string }[] };
 
-const readItems = async ({ read, dataset, range }: ReadPeriodInput): Promise<DatedItem[]> => {
+export const readItems = async ({
+  read,
+  dataset,
+  range,
+}: ReadPeriodInput): Promise<DatedItem[]> => {
   const items: DatedItem[] = [];
   let hasMore = true;
   let received = 0;
@@ -43,7 +47,11 @@ const readItems = async ({ read, dataset, range }: ReadPeriodInput): Promise<Dat
 };
 
 /** When Garmin fails on a period, its halves are read, so one bad day costs only itself. */
-export const readPeriod = async ({ read, dataset, range }: ReadPeriodInput): Promise<Period> => {
+export const readPeriod = async ({
+  read,
+  dataset,
+  range,
+}: ReadPeriodInput): Promise<PeriodItems> => {
   try {
     return { items: await readItems({ read, dataset, range }), failures: [] };
   } catch (error) {
