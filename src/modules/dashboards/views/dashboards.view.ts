@@ -8,8 +8,8 @@ import { FIRST_DASHBOARDS } from '../constants/presets.constants.ts';
 import { DAYS_LOADED } from '../services/card-history.service.ts';
 import { buildCards } from '../services/cards.service.ts';
 import type { DaysByDate, SavedDashboard, Units } from '../types/card.types.ts';
+import { applyTheme } from './apply-theme.ts';
 import { DashboardPage } from './dashboard-page.tsx';
-import { readTheme } from './read-theme.ts';
 
 export const DASHBOARDS_VIEW = 'wristlog-dashboards';
 
@@ -82,7 +82,7 @@ export class DashboardsView extends ItemView {
         dashboards: hasOwn ? dashboards : FIRST_DASHBOARDS,
         links: this.#source.links,
         today: loaded.today,
-        theme: readTheme(this.contentEl),
+        theme: applyTheme(this.contentEl),
         hasDays: Object.keys(loaded.days).length > 0,
         cardsFor: (period) =>
           buildCards({

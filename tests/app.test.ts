@@ -785,6 +785,19 @@ describe('dashboards', () => {
     expect(chart?.closest('[aria-label]')).toBeNull();
   });
 
+  it('has its colors before Obsidian loads the styles, and follows the theme', async () => {
+    const { plugin, dashboard } = await openWithData();
+    const blue = (): string => dashboard.style.getPropertyValue('--wristlog-blue');
+    expect(blue()).toBe('#257de0');
+
+    document.body.classList.add('theme-dark');
+    await plugin.run('Sync now');
+    await settle();
+    document.body.classList.remove('theme-dark');
+
+    expect(blue()).toBe('#338ced');
+  });
+
   it('shows the numbers of every day in a week', async () => {
     const { dashboard } = await openWithData();
     await press(dashboard, '7 days');
