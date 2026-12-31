@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { chartConfig, type ChartTheme } from '../services/chart-config.service.ts';
+import { chartConfig, type ChartTheme, summaryAt } from '../services/chart-config.service.ts';
 import type { ChartModel } from '../types/chart.types.ts';
 
 const theme: ChartTheme = {
@@ -59,4 +59,15 @@ it('draws a range only when both ends are known', () => {
   ];
 
   expect(datasets({ form: 'ranges', series })).toMatchObject([{ data: [[10, 90], null] }]);
+});
+
+it('sums up a day in one line for a small chart', () => {
+  const stacked: ChartModel['series'] = [
+    { name: 'Deep', color: 'blue', values: [1, 2] },
+    { name: 'Light', color: 'aqua', values: [4, null] },
+  ];
+
+  expect(summaryAt({ ...model, form: 'bars', series: stacked }, 0)).toBe('5');
+  expect(summaryAt({ ...model, form: 'bars', series: stacked }, 1)).toBe('2');
+  expect(summaryAt({ ...model, form: 'ranges', series: stacked }, 0)).toBe('1 – 4');
 });

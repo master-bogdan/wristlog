@@ -28,7 +28,7 @@ export const DashboardTabs = ({
 
   return (
     <>
-      <nav class="wristlog-tabs" aria-label="Dashboards">
+      <nav class="wristlog-tabs">
         {dashboards.map(({ name }, index) => (
           <button
             // Two dashboards can have the same name, and they have no other identity.

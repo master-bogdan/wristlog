@@ -281,8 +281,19 @@ type Leaf = {
 };
 type ViewState = { type: string };
 
+/** Obsidian adds these to every element. */
+const withHelpers = (element: HTMLElement): HTMLElement =>
+  Object.assign(element, {
+    addClass: () => undefined,
+    setCssProps: (props: Record<string, string>) => {
+      for (const [name, value] of Object.entries(props)) {
+        element.style.setProperty(name, value);
+      }
+    },
+  });
+
 export abstract class ItemView {
-  readonly contentEl = Object.assign(document.createElement('div'), { addClass: () => undefined });
+  readonly contentEl = withHelpers(document.createElement('div'));
 
   constructor() {
     // Obsidian asks for the type here, before the fields of the plugin's own class exist.
@@ -322,7 +333,7 @@ export abstract class MarkdownRenderChild {
   readonly #whenUnloaded: (() => void)[] = [];
 
   constructor(element: HTMLElement) {
-    this.containerEl = Object.assign(element, { addClass: () => undefined });
+    this.containerEl = withHelpers(element);
   }
 
   abstract onload(): void;

@@ -121,7 +121,7 @@ export const DashboardPage = ({
           </div>
         </div>
         <div class="wristlog-buttons">
-          <div class="wristlog-buttons" role="group" aria-label="Period">
+          <div class="wristlog-buttons">
             {PERIODS.map((choice) => (
               <button
                 key={choice}

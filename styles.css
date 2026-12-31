@@ -6,29 +6,6 @@
   font-weight: var(--font-semibold);
 }
 
-/* Chart colors. Checked for color blindness and contrast on Obsidian's default backgrounds. */
-body {
-  --wristlog-blue: #257de0;
-  --wristlog-orange: #f47230;
-  --wristlog-aqua: #00b894;
-  --wristlog-violet: #6a4ce2;
-  --wristlog-gray: #9b9b9b;
-  --wristlog-pale: #9dbfe6;
-  --wristlog-band-color: rgb(120 120 120 / 16%);
-  --wristlog-warning-color: #b45309;
-}
-
-.theme-dark {
-  --wristlog-blue: #338ced;
-  --wristlog-orange: #e76624;
-  --wristlog-aqua: #00a888;
-  --wristlog-violet: #9887ef;
-  --wristlog-gray: #7c7c7c;
-  --wristlog-pale: #3d5f85;
-  --wristlog-band-color: rgb(160 160 160 / 18%);
-  --wristlog-warning-color: #fbb315;
-}
-
 .wristlog-view :is(h2, h3) {
   margin: 0;
 }
@@ -47,7 +24,7 @@ body {
 }
 
 .wristlog-view .wristlog-warning {
-  color: var(--wristlog-warning-color);
+  color: var(--wristlog-warning);
 }
 
 .wristlog-buttons {
@@ -103,7 +80,7 @@ body {
 }
 
 .wristlog-unwanted {
-  background-color: color-mix(in srgb, var(--wristlog-warning-color) 8%, transparent);
+  background-color: color-mix(in srgb, var(--wristlog-warning) 8%, transparent);
 }
 
 .wristlog-highlights ul {
@@ -248,7 +225,7 @@ body {
 .wristlog-mark {
   width: 8px;
   height: 8px;
-  background-color: var(--wristlog-warning-color);
+  background-color: var(--wristlog-warning);
   transform: rotate(45deg);
 }
 
@@ -277,7 +254,7 @@ body {
 }
 
 .wristlog-band {
-  background-color: var(--wristlog-band-color);
+  background-color: var(--wristlog-band);
 }
 
 .wristlog-chart {

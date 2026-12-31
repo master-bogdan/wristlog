@@ -8,8 +8,8 @@ import { DAYS_LOADED } from '../services/card-history.service.ts';
 import { buildCards } from '../services/cards.service.ts';
 import type { CardModel } from '../types/card.types.ts';
 import type { DashboardSource } from './dashboards.view.ts';
+import { applyTheme } from './apply-theme.ts';
 import { MetricCard } from './metric-card.tsx';
-import { readTheme } from './read-theme.ts';
 
 type CardBlockInput = { text: string; source: DashboardSource };
 
@@ -41,7 +41,7 @@ export class CardBlockView extends MarkdownRenderChild {
       const card = await this.#readCard();
 
       if (!this.#isClosed) {
-        render(h(MetricCard, { card, theme: readTheme(this.containerEl) }), this.containerEl);
+        render(h(MetricCard, { card, theme: applyTheme(this.containerEl) }), this.containerEl);
       }
     } catch (error) {
       const text = error instanceof Error ? error.message : 'The data could not be read.';

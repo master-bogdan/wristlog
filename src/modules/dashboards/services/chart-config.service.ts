@@ -1,6 +1,7 @@
 import type { ChartConfiguration, ChartDataset, Plugin, ScriptableContext } from 'chart.js';
 
 import type { ChartModel, SeriesColor } from '../types/chart.types.ts';
+import { totalOf } from '../utils/numbers.utils.ts';
 
 /** The colors and the font of the person's Obsidian theme. */
 export type ChartTheme = {
@@ -159,12 +160,20 @@ const datasetsOf = (model: ChartModel, theme: ChartTheme): Dataset[] => {
   ];
 };
 
+/** The numbers of one day in a single line, because a small chart has no room for more. */
+export const summaryAt = ({ series, form, format }: ChartModel, index: number): string => {
+  const values = series.flatMap(({ values: all }) => all[index] ?? []);
+
+  return form === 'ranges' ? values.map(format).join(' – ') : format(totalOf(values) ?? 0);
+};
+
 export const chartConfig = ({
   model,
   theme,
   labels,
 }: ConfigInput): ChartConfiguration<'bar' | 'line', (number | Bar | null)[]> => {
   const { form, format, series, isSmall } = model;
+  const seriesNames = series.map(({ name }) => name);
   const isStacked = form === 'bars' && series.length > 1;
 
   return {
@@ -212,10 +221,21 @@ export const chartConfig = ({
           boxHeight: 2,
           boxWidth: 12,
           padding: 10,
-          filter: ({ dataset: { label }, raw }) =>
-            label !== RANGE && label !== MARK && raw !== null,
+          // A small chart shows only its values. A range bar has no name.
+          filter: ({ dataset: { label = '' }, raw }) =>
+            raw !== null &&
+            (isSmall ? ['', ...seriesNames].includes(label) : ![RANGE, MARK].includes(label)),
+          ...(isSmall ? { titleColor: theme.text, titleMarginBottom: 0, padding: 6 } : {}),
           callbacks: {
+            title: ([item]) =>
+              item && isSmall
+                ? `${item.label}: ${summaryAt(model, item.dataIndex)}`
+                : (item?.label ?? ''),
             label: ({ dataset, raw }) => {
+              if (isSmall) {
+                return [];
+              }
+
               if (Array.isArray(raw)) {
                 return ` ${raw.map((value) => format(Number(value))).join(' – ')}`;
               }
