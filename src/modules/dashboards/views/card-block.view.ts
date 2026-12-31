@@ -1,7 +1,7 @@
 import { MarkdownRenderChild } from 'obsidian';
 import { h, render } from 'preact';
 
-import { addDays, currentDay } from '#common';
+import { addDays, currentDay, messageFor, ReadableError } from '#common';
 
 import { parseCardBlock } from '../services/card-block.service.ts';
 import { DAYS_LOADED } from '../services/card-history.service.ts';
@@ -44,8 +44,10 @@ export class CardBlockView extends MarkdownRenderChild {
         render(h(MetricCard, { card, theme: applyTheme(this.containerEl) }), this.containerEl);
       }
     } catch (error) {
-      const text = error instanceof Error ? error.message : 'The data could not be read.';
-      render(h('p', { class: 'wristlog-muted' }, `Wristlog: ${text}`), this.containerEl);
+      render(
+        h('p', { class: 'wristlog-muted' }, `Wristlog: ${messageFor(error)}`),
+        this.containerEl,
+      );
     }
   }
 
@@ -69,7 +71,7 @@ export class CardBlockView extends MarkdownRenderChild {
     const card = cards.find(({ id }) => id === cardId);
 
     if (!card) {
-      throw new Error('This metric is off in the settings.');
+      throw new ReadableError('This metric is off in the settings.');
     }
 
     return card;

@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { METRICS } from '#modules/metrics';
+
 import WristlogPlugin from '../src/main.ts';
 import { fakeGarmin, VALID_KEY } from './fakes/garmin.ts';
 import { Plugin, type PluginSettingTab, resetWorld, world } from './fakes/obsidian.ts';
@@ -1060,6 +1062,139 @@ describe('cards in notes', () => {
     );
     const [, block = ''] = /```wristlog\n([^`]*)```/.exec(note.text()) ?? [];
     expect(await show(plugin, block)).toContain('Resting heart rate');
+  });
+});
+
+describe('hostile or broken input', () => {
+  const activitiesOf = (day: string): unknown => {
+    const file: unknown = JSON.parse(world.files.get(`Wristlog/raw/2026/${day}.json`) ?? '{}');
+
+    return typeof file === 'object' && file && 'responses' in file
+      ? (file.responses as { activities?: unknown }).activities
+      : undefined;
+  };
+
+  it.each([
+    ['a moved address', { status: 404, text: '' }],
+    ['an empty answer', { status: 200, text: '' }],
+    ['null', { status: 200, text: 'null' }],
+  ])('keeps saved activities after %s, and says so', async (_, answer) => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    expect(activitiesOf('2026-12-29')).toHaveLength(1);
+
+    world.garmin = fakeGarmin({ 'search/activities': answer });
+    await plugin.run('Sync now');
+
+    expect(activitiesOf('2026-12-29')).toHaveLength(1);
+    expect(world.notices.at(-1)).toContain('activities (unexpected answer: no list)');
+  });
+
+  it('logs in again once when the token stops working', async () => {
+    const { plugin } = await startWithKey();
+    const garmin = fakeGarmin();
+    let rejections = 1;
+    world.garmin = (request) => {
+      if (request.url.includes('hrv/daily') && rejections > 0) {
+        rejections -= 1;
+
+        return { status: 401, text: '' };
+      }
+
+      return garmin(request);
+    };
+
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).toBe('Your Garmin data is up to date.');
+    expect(world.requests.filter(({ method }) => method === 'POST')).toHaveLength(2);
+  });
+
+  it('stops at once when the key is rejected during a sync', async () => {
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    const garmin = fakeGarmin();
+    let logins = 0;
+    world.garmin = (request) => {
+      logins += request.method === 'POST' ? 1 : 0;
+
+      return logins > 1 || request.url.includes('hrv/daily')
+        ? { status: 401, text: '' }
+        : garmin(request);
+    };
+
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).toContain('Garmin did not accept your personal API key');
+    expect(world.requests.length).toBeLessThan(10);
+  });
+
+  /** Changes a saved older day, so that the next sync reads only its details again. */
+  const changeOlderDay = async (changes: object, name = '2026-12-10'): Promise<Plugin> => {
+    const { plugin } = await startWithKey({ howFarBack: '90' });
+    await plugin.run('Sync now');
+    const saved: unknown = JSON.parse(world.files.get('Wristlog/raw/2026/2026-12-10.json') ?? '');
+    world.files.set(
+      `Wristlog/raw/2026/${name}.json`,
+      JSON.stringify({
+        ...Object(saved),
+        metrics: METRICS.map(({ id }) => id).filter((id) => id !== 'workouts'),
+        ...changes,
+      }),
+    );
+
+    return plugin;
+  };
+
+  it('writes a raw file only to its own place, whatever day is written in it', async () => {
+    const plugin = await changeOlderDay({ day: '2026-12-10 (/../../../../.obsidian/app' });
+
+    await plugin.run('Sync now');
+
+    expect([...world.files.keys()].filter((name) => name.includes('..'))).toEqual([]);
+    expect(world.files.get('Wristlog/raw/2026/2026-12-10.json')).toContain('"day": "2026-12-10"');
+  });
+
+  it('ignores files that are named after impossible days', async () => {
+    const plugin = await changeOlderDay({ day: '2026-12-00' }, '2026-12-00');
+
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).toBe('Your Garmin data is up to date.');
+  });
+
+  it('saves an original file only if it is a zip', async () => {
+    const { plugin } = await startWithKey({ metrics: { originalFiles: true } });
+    world.garmin = fakeGarmin({ 'files/activity': { status: 200, text: '<html>Sorry</html>' } });
+
+    await plugin.run('Sync now');
+
+    expect([...world.files.keys()].some((name) => name.endsWith('.zip'))).toBe(false);
+    expect(world.notices.at(-1)).toContain('original activity file (unexpected answer: no zip)');
+  });
+
+  it('never shows where files are on the computer', async () => {
+    const { plugin } = await startWithKey();
+    const set = vi.spyOn(world.files, 'set').mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied, open /Users/someone/vault'), {
+        code: 'EACCES',
+      });
+    });
+
+    await plugin.run('Sync now');
+    set.mockRestore();
+
+    expect(world.notices.at(-1)).toBe(
+      'Wristlog could not finish | Something unexpected went wrong (EACCES).',
+    );
+  });
+
+  it('waits a day at most, whatever Garmin asks for', async () => {
+    const { plugin } = await startWithKey();
+    world.garmin = () => ({ status: 429, text: '', headers: { 'Retry-After': '1e300' } });
+
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).not.toContain('Invalid');
   });
 });
 

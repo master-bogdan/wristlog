@@ -28,6 +28,49 @@ it('reads every page of activities', async () => {
   expect(days.get('2026-12-29')?.responses.activities).toEqual(all);
 });
 
+describe('pages of activities', () => {
+  const readActivities = async (answer: (start: number) => unknown): Promise<unknown> => {
+    let requests = 0;
+    const read = (path: string): Promise<unknown> => {
+      requests += 1;
+
+      if (requests > 10) {
+        throw new Error('This would never end.');
+      }
+
+      return Promise.resolve(
+        answer(Number(new URL(path, 'https://garmin.test').searchParams.get('start'))),
+      );
+    };
+    const days = await fetchDays({
+      read,
+      metrics: ['activities'],
+      range: { from: '2026-12-29', to: '2026-12-29' },
+    });
+
+    return days.get('2026-12-29');
+  };
+  const list = (from: number, count: number): object[] =>
+    Array.from({ length: count }, (_, index) => ({
+      activityId: from + index,
+      startTimeLocal: '2026-12-29 08:00:00',
+    }));
+
+  it('stops when Garmin sends the same page again and again', async () => {
+    expect(await readActivities(() => list(0, 100))).toEqual({
+      responses: {},
+      failed: ['activities (unexpected answer: the same page twice)'],
+    });
+  });
+
+  it('reads on after a full page with an activity without a date', async () => {
+    const all = [...list(0, 99), { activityId: 99 }, ...list(100, 50)];
+    const day = await readActivities((start) => all.slice(start, start + 100));
+
+    expect(day).toMatchObject({ responses: { activities: { length: 149 } }, failed: [] });
+  });
+});
+
 describe('when sleep fails', () => {
   type Answer = (days: CalendarDay[]) => unknown;
 

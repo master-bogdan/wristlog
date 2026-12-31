@@ -13,4 +13,5 @@ export {
   GarminKeyError,
   GarminLimitError,
   reasonFor,
+  stopsSync,
 } from './services/garmin-connection.service.ts';

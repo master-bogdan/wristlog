@@ -5,10 +5,10 @@ import { DAY_DATASETS, WORKOUTS_NAME } from '../constants/datasets.constants.ts'
 import type { DatasetId, FetchedDay, RawResponses } from '../types/raw-responses.types.ts';
 import {
   GarminFormatError,
-  GarminLimitError,
   GarminStatusError,
   type ReadGarmin,
   reasonFor,
+  stopsSync,
 } from './garmin-connection.service.ts';
 
 type DetailsInput = {
@@ -55,7 +55,7 @@ export const createDetailsReader = (
 
         return null;
       } catch (error) {
-        if (error instanceof GarminLimitError) {
+        if (stopsSync(error)) {
           throw error;
         }
 

@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import type { CalendarDay, FileStore } from '#common';
+import { type CalendarDay, type FileStore, isCalendarDay, ReadableError } from '#common';
 
 const rawDaySchema = z.object({
   schemaVersion: z.literal(1),
@@ -46,9 +46,10 @@ export const createRawDataRepository = (
       }
 
       try {
-        return rawDaySchema.parse(JSON.parse(content));
+        // The day decides where a file is written, so the one inside the file isn't trusted.
+        return { ...rawDaySchema.parse(JSON.parse(content)), day };
       } catch (cause) {
-        throw new Error(`${path} is damaged. Delete it, then sync again.`, { cause });
+        throw new ReadableError(`${path} is damaged. Delete it, then sync again.`, { cause });
       }
     },
     write: (rawDay) => files.write(pathOf(rawDay.day), `${JSON.stringify(rawDay, null, 2)}\n`),
@@ -57,7 +58,10 @@ export const createRawDataRepository = (
     days: async () => {
       const paths = await files.list(`${dataFolder()}/raw`);
 
-      return paths.flatMap((path) => /(\d{4}-\d{2}-\d{2})\.json$/.exec(path)?.[1] ?? []).sort();
+      return paths
+        .flatMap((path) => /(\d{4}-\d{2}-\d{2})\.json$/.exec(path)?.[1] ?? [])
+        .filter(isCalendarDay)
+        .sort();
     },
   };
 };

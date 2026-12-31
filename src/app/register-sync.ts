@@ -1,6 +1,6 @@
 import { Notice, type Plugin } from 'obsidian';
 
-import { currentDay } from '#common';
+import { currentDay, messageFor } from '#common';
 import { type Problem, showProblem } from '#infra';
 import { GarminKeyError, GarminLimitError } from '#modules/garmin';
 import type { SettingsStore } from '#modules/settings';
@@ -103,7 +103,7 @@ export const registerSync = (
     isBusy = true;
     const problem = await job().catch((error: unknown) => ({
       title: 'Wristlog could not finish',
-      text: error instanceof Error ? error.message : 'Something went wrong.',
+      text: messageFor(error),
     }));
     isBusy = false;
     onFinished();

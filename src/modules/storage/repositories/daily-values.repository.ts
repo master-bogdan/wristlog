@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { type CalendarDay, type DayRange, daysIn, type FileStore } from '#common';
+import { type CalendarDay, type DayRange, daysIn, type FileStore, ReadableError } from '#common';
 import type { DailyValues } from '#modules/metrics';
 
 const activitySchema = z.object({
@@ -47,7 +47,9 @@ export const createDailyValuesRepository = (
     try {
       return monthSchema.parse(JSON.parse(content)).days;
     } catch (cause) {
-      throw new Error(`${path} is damaged. Run "Rebuild daily files from saved data".`, { cause });
+      throw new ReadableError(`${path} is damaged. Run "Rebuild daily files from saved data".`, {
+        cause,
+      });
     }
   };
 

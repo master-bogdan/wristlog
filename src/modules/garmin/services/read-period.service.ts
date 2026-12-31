@@ -2,10 +2,11 @@ import { addDays, type DayRange, daysIn } from '#common';
 
 import type { DatedItem, Dataset } from '../constants/datasets.constants.ts';
 import {
-  GarminLimitError,
+  GarminFormatError,
   GarminStatusError,
   type ReadGarmin,
   reasonFor,
+  stopsSync,
 } from './garmin-connection.service.ts';
 
 type ReadPeriodInput = { read: ReadGarmin; dataset: Dataset; range: DayRange };
@@ -14,12 +15,28 @@ type Period = { items: DatedItem[]; failures: { range: DayRange; reason: string 
 const readItems = async ({ read, dataset, range }: ReadPeriodInput): Promise<DatedItem[]> => {
   const items: DatedItem[] = [];
   let hasMore = true;
+  let received = 0;
+  let lastPage = '';
 
   while (hasMore) {
-    const response = await read(dataset.path(range, items.length));
-    const page = response === null ? [] : dataset.split(response);
-    items.push(...page);
-    hasMore = page.length === dataset.pageSize;
+    const response = await read(dataset.path(range, received));
+
+    if (response === null && dataset.isAlwaysAnswered) {
+      throw new GarminFormatError('no list');
+    }
+
+    const size = Array.isArray(response) ? response.length : 0;
+    const page = JSON.stringify(response);
+
+    if (size > 0 && page === lastPage) {
+      throw new GarminFormatError('the same page twice');
+    }
+
+    items.push(...(response === null ? [] : dataset.split(response)));
+    received += size;
+    lastPage = page;
+    // Counts what Garmin sent, because items without a date are left out.
+    hasMore = size === dataset.pageSize;
   }
 
   return items;
@@ -30,7 +47,7 @@ export const readPeriod = async ({ read, dataset, range }: ReadPeriodInput): Pro
   try {
     return { items: await readItems({ read, dataset, range }), failures: [] };
   } catch (error) {
-    if (error instanceof GarminLimitError) {
+    if (stopsSync(error)) {
       throw error;
     }
 

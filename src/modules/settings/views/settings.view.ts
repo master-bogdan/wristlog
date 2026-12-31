@@ -65,7 +65,7 @@ export class WristlogSettingTab extends PluginSettingTab {
     return [
       {
         name: 'Garmin key',
-        desc: 'Create a personal API key in Garmin Connect, then add it here. Obsidian also asks for an ID: this is only a name you choose to find the key again, such as garmin-key. The key stays in secure storage on this device.',
+        desc: 'Create a personal API key in Garmin Connect, then add it here. Obsidian also asks for an ID: this is only a name you choose to find the key again, such as garmin-key. The key stays in secure storage on this device. What you choose here is sent to Garmin, so choose only your Garmin key.',
         render: (setting) => {
           setting.addComponent((element) =>
             new SecretComponent(this.app, element)
