@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFile } from 'node:fs/promises';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WristlogPlugin from '../src/main.ts';
@@ -109,6 +111,29 @@ describe('settings', () => {
       'Choose a folder inside your vault.',
     );
     expect(plugin.saved).toBeNull();
+  });
+});
+
+describe('help', () => {
+  const BUG_FORM =
+    'https://github.com/master-bogdan/wristlog/issues/new?template=bug.yml&wristlog=0.1.0&obsidian=1.16.2&system=Linux';
+  const WEBSITE = 'https://master-bogdan.github.io/';
+
+  it('opens the form with only the versions filled in, and the website', async () => {
+    const openPage = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { page } = await startWithKey();
+
+    await page.press('Report a bug');
+    await page.press('Contact');
+
+    expect(openPage.mock.calls).toEqual([[BUG_FORM], [WEBSITE]]);
+  });
+
+  it('fills in fields that the form has', async () => {
+    const form = await readFile('.github/ISSUE_TEMPLATE/bug.yml', 'utf8');
+    const fields = [...new URL(BUG_FORM).searchParams.keys()].filter((key) => key !== 'template');
+
+    expect(fields.filter((field) => !form.includes(`id: ${field}\n`))).toEqual([]);
   });
 });
 
@@ -735,6 +760,7 @@ describe('dashboards', () => {
     ]);
     expect(cardOf(page, 'Training time').textContent).toContain('30 min');
     expect(page.textContent).toContain('Data source: Garmin');
+    expect(textsOf(page, 'footer a')).toEqual(['Report a bug', 'Contact']);
   });
 
   it('shows only metrics that are on, in the chosen units', async () => {

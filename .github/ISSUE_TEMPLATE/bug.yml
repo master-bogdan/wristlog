@@ -1,0 +1,31 @@
+name: Bug
+description: Something in Wristlog doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out your Garmin key and your health data, also in screenshots.
+        For a security problem, use the [Security tab](https://github.com/master-bogdan/wristlog/security) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead? Copy the text of the message if there was one.
+    validations:
+      required: true
+  # The plugin fills in the next three through the link. A changed id breaks that.
+  - type: input
+    id: wristlog
+    attributes:
+      label: Wristlog version
+    validations:
+      required: true
+  - type: input
+    id: obsidian
+    attributes:
+      label: Obsidian version
+  - type: input
+    id: system
+    attributes:
+      label: Operating system

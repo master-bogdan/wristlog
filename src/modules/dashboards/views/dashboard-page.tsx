@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 
-import { addDays, type CalendarDay } from '#common';
+import { addDays, type CalendarDay, type HelpLinks } from '#common';
 
 import type { ChartTheme } from '../services/chart-config.service.ts';
 import type { CardModel, Period, SavedDashboard } from '../types/card.types.ts';
@@ -14,6 +14,7 @@ const PERIODS: readonly Period[] = ['today', 7, 30, 90];
 
 type DashboardPageProps = {
   dashboards: readonly SavedDashboard[];
+  links: HelpLinks;
   today: CalendarDay;
   theme: ChartTheme;
   hasDays: boolean;
@@ -23,6 +24,7 @@ type DashboardPageProps = {
 
 export const DashboardPage = ({
   dashboards,
+  links,
   today,
   theme,
   hasDays,
@@ -167,7 +169,11 @@ export const DashboardPage = ({
         theme={theme}
         onChange={changeCards}
       />
-      <footer class="wristlog-muted">Data source: Garmin</footer>
+      <footer class="wristlog-buttons wristlog-muted">
+        Data source: Garmin
+        <a href={links.reportBug}>Report a bug</a>
+        <a href={links.contact}>Contact</a>
+      </footer>
     </>
   );
 };
