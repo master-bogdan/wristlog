@@ -21,7 +21,7 @@ The first **Sync**, which the person starts. Later ones run by themselves.
 _Avoid_: History import, initial sync, full sync
 
 **Raw data**:
-What Garmin returned, kept unchanged. It is the master copy that **Daily values** are built from.
+What Garmin returned, without people and, unless the person wants it, without location. It is the master copy that **Daily values** are built from.
 _Avoid_: Cache, backup, export
 
 **Daily values**:

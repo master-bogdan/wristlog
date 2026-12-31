@@ -57,9 +57,11 @@ Keep them. The daily files are built only from them, so a day whose raw file is 
 - `importedOn` is the day it was last read from Garmin.
 - `metrics` lists the metrics that were on when the day was imported.
 - `responses` holds Garmin's answers, by dataset. Garmin defines these fields and can change them.
+- Activities never contain names of people, photo links or comments. Garmin's number for your account stays.
+- Where an activity starts and ends is there only if **Activity location** is on. The name of an activity is always there and can contain a place.
 - `failed` lists what the last import of that day could not read and why, such as `sleep (HTTP 500)`.
 - One answer can hold several metrics, so a raw file may include a metric that is off.
 
-`raw/activities/2026/123.zip` is the original file of one activity, named after its `id`. It exists only when **Original activity files** is on.
+`raw/activities/2026/123.zip` is the original file of one activity, named after its `id`. It exists only when **Original activity files** is on. Wristlog saves it exactly as Garmin sends it.
 
-To build the daily files again, run **Wristlog: Rebuild daily files from saved data**.
+To build the daily files again, run **Wristlog: Rebuild daily files from saved data**. It also removes names of people, photo links and comments that an early test version saved.

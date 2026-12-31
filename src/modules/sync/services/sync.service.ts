@@ -7,6 +7,7 @@ import {
   DETAIL_METRICS,
   isDetailProblem,
   toDailyValues,
+  withoutPeople,
 } from '#modules/garmin';
 import type { DailyValues, MetricId } from '#modules/metrics';
 import type { DailyValuesRepository, RawDataRepository, RawDay } from '#modules/storage';
@@ -50,7 +51,10 @@ export type Sync = {
    * where this one stopped. Returns the data that could not be read and why.
    */
   syncDays: (input: SyncInput) => Promise<string[]>;
-  /** Builds every daily file again from the raw files, without contacting Garmin. */
+  /**
+   * Builds every daily file again from the raw files, without contacting Garmin. Also removes
+   * people from raw files that an older version saved.
+   */
   rebuildDailyFiles: () => Promise<void>;
 };
 
@@ -226,7 +230,19 @@ export const createSync = ({
 
       return [...problems];
     },
-    rebuildDailyFiles: async () =>
-      buildMonths(new Set((await rawData.days()).map((day) => day.slice(0, 7)))),
+    rebuildDailyFiles: async () => {
+      const days = await rawData.days();
+
+      for (const day of days) {
+        const saved = await rawData.read(day);
+        const responses = saved && withoutPeople(saved.responses);
+
+        if (responses) {
+          await rawData.write({ ...saved, responses });
+        }
+      }
+
+      await buildMonths(new Set(days.map((day) => day.slice(0, 7))));
+    },
   };
 };

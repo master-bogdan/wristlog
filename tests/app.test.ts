@@ -28,6 +28,8 @@ type Started = { plugin: Plugin; page: PluginSettingTab };
 const DAILY = 'Wristlog/daily/2026-12.json';
 const RAW = 'Wristlog/raw/2026/2026-12-29.json';
 const HOUR = 3_600_000;
+/** Names, photo links and comments in the made-up answers. */
+const PEOPLE = /sample.(person|friend|praise)|photos\.test/i;
 
 /** Starts the real plugin, with its real wiring, on the fake Obsidian. */
 const startPlugin = async (saved: unknown = null): Promise<Started> => {
@@ -287,6 +289,14 @@ describe('Sync now', () => {
     await plugin.run('Sync now');
 
     expect(world.files.get(RAW)).toMatch(/12\.34/);
+  });
+
+  it.each([true, false])('never saves people, with activity location %s', async (isOn) => {
+    const { plugin } = await startWithKey({ metrics: { activityLocation: isOn } });
+    await plugin.run('Sync now');
+
+    expect(world.files.get(RAW)).toContain('Lunch run');
+    expect(allFiles()).not.toMatch(PEOPLE);
   });
 
   it('does not import a metric that is off, and keeps what it imported before', async () => {
@@ -1210,5 +1220,36 @@ describe('Rebuild daily files', () => {
 
     expect(world.files.get(DAILY)).toBe(before);
     expect(world.requests).toEqual([]);
+  });
+
+  it('removes only people from files that an older version saved', async () => {
+    const { plugin } = await startWithKey({ metrics: { activityLocation: true } });
+    await plugin.run('Sync now');
+    const clean = world.files.get(RAW) ?? '';
+    const old = clean.replace(
+      '"activityId": 1,',
+      `"activityId": 1,
+      "ownerFullName": "Sample Person",
+      "ownerProfileImageUrlSmall": "https://photos.test/small",
+      "comments": [{ "comment": "Sample praise" }],`,
+    );
+    world.files.set(RAW, old);
+    expect(old).toMatch(PEOPLE);
+
+    await plugin.run('Rebuild daily files from saved data');
+
+    expect(world.files.get(RAW)).toBe(clean);
+    expect(clean).toContain('Sample Town');
+  });
+
+  it('leaves raw files alone when there is nothing to remove', async () => {
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+    const compact = JSON.stringify(JSON.parse(world.files.get(RAW) ?? ''));
+    world.files.set(RAW, compact);
+
+    await plugin.run('Rebuild daily files from saved data');
+
+    expect(world.files.get(RAW)).toBe(compact);
   });
 });

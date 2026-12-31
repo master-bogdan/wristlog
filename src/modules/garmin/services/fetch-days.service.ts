@@ -1,15 +1,13 @@
 import { type CalendarDay, type DayRange, daysIn } from '#common';
 import type { MetricId } from '#modules/metrics';
 
-import { DATASETS, LOCATION_FIELDS } from '../constants/datasets.constants.ts';
+import { DATASETS, LOCATION_FIELDS, PEOPLE_FIELDS } from '../constants/datasets.constants.ts';
 import type { FetchedDay } from '../types/raw-responses.types.ts';
 import type { ReadGarmin } from './garmin-connection.service.ts';
+import { withoutFields } from './left-out.service.ts';
 import { readPeriod } from './read-period.service.ts';
 
 type FetchDaysInput = { read: ReadGarmin; metrics: readonly MetricId[]; range: DayRange };
-
-const withoutLocation = (activity: object): object =>
-  Object.fromEntries(Object.entries(activity).filter(([field]) => !LOCATION_FIELDS.has(field)));
 
 /** Reads everything that Garmin gives for many days at once. */
 export const fetchDays = async ({
@@ -20,6 +18,10 @@ export const fetchDays = async ({
   const days = new Map<CalendarDay, FetchedDay>(
     daysIn(range).map((day) => [day, { responses: {}, failed: [] }]),
   );
+
+  const leftOut = metrics.includes('activityLocation')
+    ? PEOPLE_FIELDS
+    : new Set([...PEOPLE_FIELDS, ...LOCATION_FIELDS]);
 
   // One request at a time, because Garmin doesn't publish its limits.
   for (const dataset of DATASETS) {
@@ -37,9 +39,7 @@ export const fetchDays = async ({
         failed.push(`${dataset.name} (${failure.reason})`);
       } else if (dataset.id === 'activities') {
         // Saved even when empty, which removes an activity that was deleted in Garmin.
-        responses.activities = metrics.includes('activityLocation')
-          ? ofDay
-          : ofDay.map(withoutLocation);
+        responses.activities = ofDay.map((activity) => withoutFields(activity, leftOut));
       } else if (ofDay.length > 0) {
         responses[dataset.id] = ofDay[0];
       }

@@ -10,7 +10,8 @@ Wristlog stores Garmin data in the vault as JSON in two layers. Raw files hold w
 
 ## Consequences
 
-- Activity location is the only thing removed from raw data, because it can show where someone lives. It is kept only when the person switches it on.
+- Two things are removed from the activities in raw data. Location can show where someone lives, so it is kept only when the person switches it on. Names of people, photo links and comments identify the person and others, and nothing in Wristlog uses them, so they are never kept.
+- Names of activities are kept, although they can contain a place. The data is for personal use, and the names are how people recognize their activities.
 - Daily values can be rebuilt after a bug fix or a new metric without asking Garmin again.
 - Obsidian Bases and simple Dataview queries can't read the data. DataviewJS can.
 - Obsidian Sync skips JSON unless "Sync all other types" is turned on.

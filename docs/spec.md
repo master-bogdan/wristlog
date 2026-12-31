@@ -37,10 +37,10 @@ Each metric has its own on/off switch.
 
 ### Store data
 
-- `raw/2026/2026-12-29.json` holds everything Garmin returned for that day. Only activity location is left out, unless it is switched on.
+- `raw/2026/2026-12-29.json` holds what Garmin returned for that day. Two things are left out of activities: names of people with their photo links and comments, and location, unless it is switched on. Names of activities stay, even if they contain a place.
 - `raw/activities/2026/` holds the original file of each activity, if that metric is on.
 - `daily/2026-12.json` holds the clean daily values for the month.
-- A command rebuilds the daily files from the raw files without contacting Garmin.
+- A command rebuilds the daily files from the raw files without contacting Garmin. It also removes names of people, photo links and comments that an early test version saved.
 - The README documents the file format.
 
 ### Show dashboards
