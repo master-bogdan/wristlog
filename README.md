@@ -75,7 +75,7 @@ Read the daily files in scripts, templates or with AI. [Data format](docs/data-f
 ## Privacy
 
 - **Network:** Wristlog contacts only Garmin's Personal API at `personal.connectapi.garmin.com`, to read your data. There is no tracking, no ads and no server of ours.
-- **Your key** is kept in Obsidian's secure storage on your device. It isn't saved in your vault.
+- **Your key** is kept in Obsidian's secure storage on your device. It isn't saved in your vault. Other plugins you turn on can read that storage, so turn on only plugins you trust.
 - **Your health data isn't encrypted.** It is saved as normal files in your vault. Whatever syncs or backs up the vault copies it too.
 - **Activity location** is removed before saving, unless you turn it on. Original activity files can contain your full route.
 

@@ -12,6 +12,9 @@ Only the latest release gets security fixes.
 
 - **Your key** stays in Obsidian's secure storage on your device. It never appears in files, logs or
   error messages.
+- **Obsidian's secure storage** uses the protection of your system. Some Linux systems have none, and
+  then the key isn't encrypted. Other plugins you turn on can read the storage too, so turn on only
+  plugins you trust.
 - **Network** requests go only to Garmin's Personal API. There is no tracking and no server.
 - **Your health data** is stored as unencrypted files in your vault. Anything that syncs or backs up
   the vault copies it too.
