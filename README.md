@@ -32,12 +32,18 @@ _All pictures show made-up data._
 
 ## Install
 
-> [!NOTE]
-> Wristlog is new and isn't in Obsidian's plugin list yet. Until it is, install it by hand.
+1. In Obsidian, open **Settings → Community plugins** and turn community plugins on if they are off.
+2. Select **Browse** and search for **Wristlog**.
+3. Select **Install**, then **Enable**.
+
+<details>
+<summary>Install by hand</summary>
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/master-bogdan/wristlog/releases/latest).
 2. Put them in the folder `.obsidian/plugins/wristlog` of your vault.
 3. Restart Obsidian and turn on **Wristlog** in **Settings → Community plugins**.
+
+</details>
 
 ## Set up
 
