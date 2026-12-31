@@ -299,11 +299,27 @@ export abstract class ItemView {
   }
 }
 
+type FileListener = (file: { path: string }) => void;
+
+export const debounce = (run: () => void, wait: number): (() => void) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  return () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, wait);
+  };
+};
+
 export class Plugin {
+  readonly #fileListeners: FileListener[] = [];
   readonly #views = new Map<string, (leaf: Leaf) => ItemView>();
   readonly leaves: Leaf[] = [];
   readonly app = {
-    vault: { adapter },
+    vault: {
+      adapter,
+      on: (_event: 'create' | 'modify', listener: FileListener) =>
+        this.#fileListeners.push(listener),
+    },
     secretStorage: { getSecret: (name: string) => world.secrets.get(name) ?? null },
     workspace: {
       onLayoutReady: (listener: () => void) => this.#whenReady.push(listener),
@@ -317,6 +333,8 @@ export class Plugin {
   readonly #whenReady: (() => void)[] = [];
   readonly #whenUnloaded: (() => void)[] = [];
   readonly manifest = { version: '0.1.0' };
+  /** Obsidian calls this when another device changed the settings. */
+  onExternalSettingsChange?: () => Promise<void>;
   saved: unknown = null;
 
   onload(): Promise<void> {
@@ -373,6 +391,16 @@ export class Plugin {
     this.leaves.push(leaf);
 
     return leaf;
+  }
+
+  registerEvent(): void {
+    // Obsidian stops listening on unload.
+  }
+
+  /** Obsidian Sync writes a file that came from another device. */
+  receiveFile(path: string, content: string): void {
+    world.files.set(path, content);
+    this.#fileListeners.forEach((listener) => listener({ path }));
   }
 
   registerInterval(timer: number): number {

@@ -1,5 +1,6 @@
 import { Notice, type Plugin } from 'obsidian';
 
+import { currentDay } from '#common';
 import { type Problem, showProblem } from '#infra';
 import { GarminKeyError, GarminLimitError } from '#modules/garmin';
 import type { SettingsStore } from '#modules/settings';
@@ -48,9 +49,11 @@ export const registerSync = (
     resumeAt = null;
 
     try {
-      // "sv-SE" writes the day where the person is now as YYYY-MM-DD.
-      const today = new Date().toLocaleDateString('sv-SE');
-      const failed = await sync.syncDays({ today, signal: unload.signal, onProgress });
+      const failed = await sync.syncDays({
+        today: currentDay(),
+        signal: unload.signal,
+        onProgress,
+      });
       rejectedKey = null;
 
       return failed.length > 0

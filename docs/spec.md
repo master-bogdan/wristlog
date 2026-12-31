@@ -93,7 +93,7 @@ One Wristlog tab holds all dashboards. A dashboard is a list of cards, one card 
 
 ## Agreed details
 
-- Only one device should sync a vault, because two devices writing the same files can cause conflicts. Obsidian keeps the key on the device where it was entered, so other devices don't sync unless someone enters the key there too. They can still show the dashboards if the data reaches them.
+- Only one device should sync a vault, because two devices writing the same files can cause conflicts. Obsidian keeps the key on the device where it was entered, so other devices don't sync unless someone enters the key there too. They can still show the dashboards if the data reaches them. New data, changed dashboards and a new day then appear by themselves.
 - Changes made in Garmin to activities older than three days don't reach the vault, unless that day is missing something.
 - The minimum Obsidian version is 1.13.0. It has secure storage and the current way to build settings pages.
 
