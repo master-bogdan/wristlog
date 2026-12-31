@@ -411,6 +411,18 @@ describe('automatic sync', () => {
   });
 });
 
+describe('a key that no longer works', () => {
+  it.each([401, 403, 404])('asks for a new one when signing in gives HTTP %i', async (status) => {
+    const garmin = fakeGarmin();
+    world.garmin = (request) =>
+      request.method === 'POST' ? { status, text: '' } : garmin(request);
+    const { plugin } = await startWithKey();
+    await plugin.run('Sync now');
+
+    expect(world.notices.at(-1)).toContain('Garmin did not accept your personal API key');
+  });
+});
+
 describe('Start import', () => {
   it('imports nothing until it is pressed, then continues by itself', async () => {
     const { plugin, page } = await startPlugin({ garminKeyName: 'garmin', howFarBack: '3' });

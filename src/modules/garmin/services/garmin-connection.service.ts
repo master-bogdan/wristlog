@@ -118,7 +118,8 @@ export const connectToGarmin = async (
       headers: { Authorization: `ApiKey ${key}` },
     });
 
-    if (answer.status === 401 || answer.status === 403) {
+    // Garmin has been seen to answer 404 here when a key has expired.
+    if ([401, 403, 404].includes(answer.status)) {
       throw new GarminKeyError();
     }
 
