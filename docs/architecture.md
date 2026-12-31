@@ -75,7 +75,7 @@ Folders are created only when there is something to put in them.
 **Enforced by lint**
 
 - The import table above, one entry point per module and no circular imports.
-- No `any` and no type casts. An exception needs a written reason.
+- No `any`, also not a hidden one from a missing type, and no type casts. An exception needs a written reason.
 - `if` always uses braces, with at most two conditions.
 - At most three function parameters. Four or more become one typed object.
 - No nested ternaries, no empty `catch` and no unhandled promises.
@@ -120,7 +120,7 @@ The `obsidian` package is pinned to the minimum supported version, so using a ne
 
 ## Checks
 
-- **Before each commit** — format and lint changed files, then type check and tests.
+- **Before each commit** — lint, format, types and tests, as in `npm run check`. `npm run format` fixes the format.
 - **On every pull request** — lint, format, types, tests, build, unused code, commit messages and known vulnerabilities in dependencies.
 - **On a version tag** — build, sign and attach the plugin files to a draft GitHub release.
 - `npm run check` runs the pull request checks locally, except commit messages and vulnerabilities.

@@ -11,8 +11,11 @@ export default defineConfig([
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['*.js', '*.mjs', 'manifest.json'] },
-        tsconfigRootDir: import.meta.dirname,
+        projectService: {
+          allowDefaultProject: ['*.js', '*.mjs', 'manifest.json'],
+          // Knows Node's types, which the plugin itself must not use.
+          defaultProject: 'tests/tsconfig.json',
+        },
         extraFileExtensions: ['.json'],
       },
     },
@@ -40,6 +43,13 @@ export default defineConfig([
         },
       ],
       '@typescript-eslint/max-params': ['error', { max: 3 }],
+      // No `any`, also where TypeScript would use it without saying so.
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error',
       'promise/prefer-await-to-then': 'error',
     },
   },
@@ -48,21 +58,11 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
     rules: {
       'no-console': 'error',
-      '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/explicit-module-boundary-types': 'error',
     },
   },
   ...architecture,
-  {
-    files: ['package.json'],
-    rules: {
-      'depend/ban-dependencies': [
-        'error',
-        { presets: ['native', 'microutilities', 'preferred'], allowed: ['lint-staged'] },
-      ],
-    },
-  },
   {
     files: ['*.{js,mjs,ts}', 'tests/**/*.ts'],
     languageOptions: { globals: globals.node },

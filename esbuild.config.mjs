@@ -18,7 +18,10 @@ const options = {
   logLevel: 'info',
 };
 
-/** The packages ask for their license text in every copy, and people get only main.js. */
+/**
+ * The packages ask for their license text in every copy, and people get only main.js.
+ * @param {import('esbuild').Metafile} metafile
+ */
 const licensesOf = ({ inputs }) => {
   const packages = new Set(
     Object.keys(inputs).flatMap(

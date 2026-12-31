@@ -1,9 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import * as z from 'zod/mini';
 
 // Runs from `npm run release`, after npm has updated package.json.
-const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const jsonObject = z.record(z.string(), z.unknown());
+/** @param {string} path */
+const readJson = (path) => jsonObject.parse(JSON.parse(readFileSync(path, 'utf8')));
 
-const { version } = readJson('package.json');
+const version = z.string().parse(readJson('package.json').version);
 const manifest = readJson('manifest.json');
 const versions = { ...readJson('versions.json'), [version]: manifest.minAppVersion };
 
