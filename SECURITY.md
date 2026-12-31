@@ -10,8 +10,6 @@ Only the latest release gets security fixes.
 
 ## What Wristlog promises
 
-These are design rules for the first release. The code is still being written.
-
 - **Your key** stays in Obsidian's secure storage on your device. It never appears in files, logs or
   error messages.
 - **Network** requests go only to Garmin's Personal API. There is no tracking and no server.
