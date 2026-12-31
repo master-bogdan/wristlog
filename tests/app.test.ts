@@ -157,8 +157,6 @@ describe('Sync now', () => {
         runningVo2Max: 45.2,
         weightKg: 70.5,
         hydrationMl: 2000,
-        fitnessAge: 30,
-        achievableFitnessAge: 28,
         activities: [
           {
             id: 1,
@@ -178,6 +176,8 @@ describe('Sync now', () => {
       // Garmin gives only the heart rate zones that apply today.
       '2026-12-30': {
         steps: 0,
+        fitnessAge: 30,
+        achievableFitnessAge: 28,
         zone1Start: 100,
         zone2Start: 120,
         zone3Start: 140,
@@ -430,12 +430,13 @@ describe('filling missing days', () => {
     ]);
     expect(rawDays()).toHaveLength(90);
     expect(world.files.has('Wristlog/daily/2026-10.json')).toBe(true);
-    expect(world.progress).toEqual([
+    expect(world.progress.filter((text) => !text.includes('details'))).toEqual([
       'Importing from Garmin: 3 of 90 days',
       'Importing from Garmin: 31 of 90 days',
       'Importing from Garmin: 59 of 90 days',
       'Importing from Garmin: 87 of 90 days',
     ]);
+    expect(world.progress.at(-1)).toBe('Importing details from Garmin: 89 of 90 days');
     expect(world.isProgressOpen).toBe(false);
   });
 
@@ -512,7 +513,7 @@ describe('filling missing days', () => {
 
     expect(rawDays()).toHaveLength(31);
     expect(world.notices).toEqual([
-      'Wristlog sync paused | Garmin is limiting requests. Wristlog continues in about an hour.',
+      expect.stringMatching(/^Wristlog sync paused \| .*saved\. Wristlog continues at about /),
     ]);
     expect(world.isProgressOpen).toBe(false);
 
@@ -524,6 +525,100 @@ describe('filling missing days', () => {
     await vi.advanceTimersByTimeAsync(HOUR);
     expect(rawDays()).toHaveLength(90);
     expect(periods()).toHaveLength(4);
+  });
+
+  it('waits as long as Garmin asks for', async () => {
+    const answer = fakeGarmin();
+    world.garmin = (request) =>
+      request.url.includes('hrv')
+        ? { status: 429, text: '', headers: { 'Retry-After': '600' } }
+        : answer(request);
+    const { plugin } = await startWithKey({ syncIntervalHours: 0 });
+    plugin.layoutReady();
+    await plugin.run('Sync now');
+    world.garmin = answer;
+    await vi.advanceTimersByTimeAsync(HOUR / 7);
+    expect(world.files.size).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(HOUR / 12);
+    expect(world.files.size).not.toBe(0);
+  });
+
+  it('keeps every finished detail when Garmin limits requests, and never asks for it again', async () => {
+    const answer = fakeGarmin();
+    const { plugin } = await startWithKey({ howFarBack: '90', syncIntervalHours: 0 });
+    plugin.layoutReady();
+    world.garmin = (request) =>
+      request.url.includes('fitnessage/v2/2026-11-29')
+        ? { status: 429, text: '' }
+        : answer(request);
+    await plugin.run('Sync now');
+
+    const sundays = ['2026-12-30', '2026-12-27', '2026-12-20', '2026-12-13', '2026-12-06'];
+    expect(periods('fitnessage')).toEqual([...sundays, '2026-11-29']);
+
+    world.garmin = answer;
+    world.requests.length = 0;
+    await vi.advanceTimersByTimeAsync(2 * HOUR);
+
+    // Only today again, then on from where it stopped. The other days are not read twice.
+    expect(periods('fitnessage').slice(0, 3)).toEqual(['2026-12-30', '2026-11-29', '2026-11-22']);
+    expect(periods()).toEqual(['2026-12-28 2026-12-30']);
+  });
+
+  it('reads the workouts of an activity that arrived after the first import of its day', async () => {
+    const late = JSON.stringify([
+      { activityId: 1, startTimeLocal: '2026-12-29 12:10:00' },
+      { activityId: 7, startTimeLocal: '2026-12-29 20:00:00' },
+    ]);
+    const { plugin } = await startWithKey({ howFarBack: '30' });
+    await plugin.run('Sync now');
+    vi.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+    world.garmin = fakeGarmin({
+      'search/activities': { status: 200, text: late },
+      'activity/7/workouts': { status: 200, text: '[{"workoutName":"Evening run"}]' },
+    });
+    world.requests.length = 0;
+    await plugin.run('Sync now');
+
+    expect(daily()).toMatchObject({
+      '2026-12-29': { activities: [{ workouts: ['Easy run'] }, { workouts: ['Evening run'] }] },
+    });
+    expect(world.requests.filter(({ url }) => url.includes('/workouts'))).toHaveLength(1);
+  });
+
+  it('does not read everything again because of a detail that failed', async () => {
+    world.garmin = fakeGarmin({ 'fitnessage/v2/2026-12-20': { status: 500, text: '' } });
+    const { plugin } = await startWithKey({ howFarBack: '30' });
+    await plugin.run('Sync now');
+    expect(world.notices).toEqual([
+      'Wristlog could not read everything | Missing: fitness age (HTTP 500).',
+    ]);
+
+    world.requests.length = 0;
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    await plugin.run('Sync now');
+
+    expect(periods('fitnessage')).toContain('2026-12-20');
+    // Only the usual three days. 28 December was read on the 30th, so it is final.
+    expect(periods()).toEqual(['2026-12-29 2026-12-31']);
+  });
+
+  it('keeps finished details and retries failed ones when a day is read again', async () => {
+    world.garmin = fakeGarmin({
+      dailySleep: { status: 500, text: '' },
+      'fitnessage/v2/2026-12-20': { status: 500, text: '' },
+    });
+    const { plugin } = await startWithKey({ howFarBack: '30' });
+    await plugin.run('Sync now');
+    world.garmin = fakeGarmin();
+    world.requests.length = 0;
+    vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
+    await plugin.run('Sync now');
+
+    // Sleep failed, so every day is read again, but of the details only the one that failed.
+    expect(periods()).toHaveLength(2);
+    expect(periods('fitnessage')).toEqual(['2026-12-31', '2026-12-20']);
   });
 
   it('stops saving when the plugin is turned off', async () => {

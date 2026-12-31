@@ -1,7 +1,15 @@
-import { addDays, type CalendarDay, type DayRange } from '#common';
-import { activityIds, fetchDays, type GarminConnection, toDailyValues } from '#modules/garmin';
+import { addDays, type CalendarDay, type DayRange, daysIn } from '#common';
+import {
+  activityIds,
+  createDetailsReader,
+  fetchDays,
+  type GarminConnection,
+  DETAIL_METRICS,
+  isDetailProblem,
+  toDailyValues,
+} from '#modules/garmin';
 import type { DailyValues, MetricId } from '#modules/metrics';
-import type { DailyValuesRepository, RawDataRepository } from '#modules/storage';
+import type { DailyValuesRepository, RawDataRepository, RawDay } from '#modules/storage';
 
 import {
   DAYS_PER_REQUEST,
@@ -9,7 +17,7 @@ import {
   EMPTY_DAYS_BEFORE_STOP,
   REFRESHED_DAYS,
 } from '../constants/sync.constants.ts';
-import { hasData, isComplete } from './day-status.service.ts';
+import { hasData, isComplete, type Stage } from './day-status.service.ts';
 import { saveOriginalFiles } from './original-files.service.ts';
 
 export type SyncDependencies = {
@@ -25,15 +33,21 @@ type SyncInput = {
   today: CalendarDay;
   /** Stops the sync when the plugin is turned off. */
   signal: AbortSignal;
-  /** Called before each request for older days, with the number of days already checked. */
-  onProgress: (daysDone: number) => void;
+  /** Called before older days are read. */
+  onProgress: (progress: Progress) => void;
+};
+
+export type Progress = {
+  stage: Stage;
+  /** The number of days that are already done, counted back from today. */
+  daysDone: number;
 };
 
 export type Sync = {
   /**
-   * Imports recent days again, then fills every missing day, newest first. Each part is saved
-   * before the next one starts, so a later sync continues where this one stopped. Returns the
-   * data that could not be read and why.
+   * Imports recent days again, then fills every missing day, newest first, and after that the
+   * missing details. Each part is saved before the next one starts, so a later sync continues
+   * where this one stopped. Returns the data that could not be read and why.
    */
   syncDays: (input: SyncInput) => Promise<string[]>;
   /** Builds every daily file again from the raw files, without contacting Garmin. */
@@ -68,20 +82,26 @@ export const createSync = ({
   return {
     syncDays: async ({ today, signal, onProgress }) => {
       const { read, downloadActivity } = await connect();
+      const readDetails = createDetailsReader(read, today);
       const problems = new Set<string>();
+      const changedMonths = new Set<string>();
+      const firstRecentDay = addDays(today, 1 - REFRESHED_DAYS);
+
+      const buildChangedMonths = async (): Promise<void> => {
+        await buildMonths(changedMonths);
+        changedMonths.clear();
+      };
+
+      const save = async (rawDay: RawDay): Promise<void> => {
+        await rawData.write(rawDay);
+        changedMonths.add(rawDay.day.slice(0, 7));
+        rawDay.failed?.forEach((problem) => problems.add(problem));
+      };
 
       const importDays = async (range: DayRange): Promise<void> => {
         const chosen = metrics();
-        const days = await fetchDays({ read, metrics: chosen, range, today });
-
-        if (chosen.includes('originalFiles')) {
-          for (const [day, { responses, failed }] of days) {
-            const ids = signal.aborted ? [] : activityIds(responses);
-            failed.push(
-              ...(await saveOriginalFiles({ downloadActivity, rawData, day, activityIds: ids })),
-            );
-          }
-        }
+        const metricsOfDays = chosen.filter((metric) => !DETAIL_METRICS.includes(metric));
+        const days = await fetchDays({ read, metrics: metricsOfDays, range });
 
         if (signal.aborted) {
           return;
@@ -89,43 +109,119 @@ export const createSync = ({
 
         for (const [day, { responses, failed }] of days) {
           const saved = await rawData.read(day);
-          // Keeps what was imported earlier for a metric that is now off.
-          await rawData.write({
+          const hasDetails =
+            saved !== null && isComplete({ saved, stage: 'details', metrics: chosen, today });
+          // Keeps a metric that is now off. Details that are not complete are read again.
+          const kept = (saved?.metrics ?? []).filter(
+            (name) => hasDetails || !chosen.some((metric) => metric === name),
+          );
+          await save({
             schemaVersion: 1,
             day,
             importedOn: today,
-            metrics: [...new Set([...(saved?.metrics ?? []), ...chosen])],
+            metrics: [...new Set([...kept, ...metricsOfDays])],
             responses: { ...saved?.responses, ...responses },
-            failed,
+            failed: [
+              ...failed,
+              ...(hasDetails ? (saved.failed ?? []).filter(isDetailProblem) : []),
+            ],
           });
-          failed.forEach((problem) => problems.add(problem));
         }
-
-        await buildMonths(new Set([...days.keys()].map((day) => day.slice(0, 7))));
       };
 
-      await importDays({ from: addDays(today, 1 - REFRESHED_DAYS), to: today });
+      const importDetails = async (saved: RawDay): Promise<void> => {
+        const { day } = saved;
+        const details = metrics().filter((metric) => DETAIL_METRICS.includes(metric));
+        const { responses, failed } = await readDetails({
+          day,
+          metrics: details,
+          saved: saved.responses,
+        });
 
-      let emptyDays = 0;
-
-      for (let done = REFRESHED_DAYS; done < daysBack() && !signal.aborted; done += 1) {
-        const day = addDays(today, -done);
-        const isPastTheStart = emptyDays >= EMPTY_DAYS_BEFORE_STOP || day < EARLIEST_DAY;
-
-        if (daysBack() === Infinity && isPastTheStart) {
-          break;
+        if (details.includes('originalFiles')) {
+          const ids = activityIds(saved.responses.activities);
+          failed.push(
+            ...(await saveOriginalFiles({ downloadActivity, rawData, day, activityIds: ids })),
+          );
         }
 
-        let saved = await rawData.read(day);
+        if (!signal.aborted) {
+          await save({
+            ...saved,
+            importedOn: today,
+            metrics: [...new Set([...saved.metrics, ...details])],
+            responses: { ...saved.responses, ...responses },
+            failed: [
+              ...(saved.failed ?? []).filter((problem) => !isDetailProblem(problem)),
+              ...failed,
+            ],
+          });
+        }
+      };
 
-        if (!saved || !isComplete({ saved, metrics: metrics(), today })) {
-          onProgress(done);
-          const oldest = Math.min(daysBack(), done + DAYS_PER_REQUEST) - 1;
-          await importDays({ from: addDays(today, -oldest), to: day });
-          saved = await rawData.read(day);
+      const fillDays = async (): Promise<void> => {
+        let emptyDays = 0;
+
+        for (let done = REFRESHED_DAYS; done < daysBack() && !signal.aborted; done += 1) {
+          const day = addDays(today, -done);
+          const isPastTheStart = emptyDays >= EMPTY_DAYS_BEFORE_STOP || day < EARLIEST_DAY;
+
+          if (daysBack() === Infinity && isPastTheStart) {
+            break;
+          }
+
+          let saved = await rawData.read(day);
+
+          if (!saved || !isComplete({ saved, stage: 'days', metrics: metrics(), today })) {
+            onProgress({ stage: 'days', daysDone: done });
+            const oldest = Math.min(daysBack(), done + DAYS_PER_REQUEST) - 1;
+            await importDays({ from: addDays(today, -oldest), to: day });
+            await buildChangedMonths();
+            saved = await rawData.read(day);
+          }
+
+          emptyDays = saved && hasData(saved) ? 0 : emptyDays + 1;
+        }
+      };
+
+      const fillDetails = async (): Promise<void> => {
+        const oldest = daysBack() === Infinity ? EARLIEST_DAY : addDays(today, 1 - daysBack());
+        const olderDays = (await rawData.days())
+          .filter((day) => oldest <= day && day < firstRecentDay)
+          .reverse();
+
+        for (const [index, day] of olderDays.entries()) {
+          const saved = signal.aborted ? null : await rawData.read(day);
+
+          if (saved && !isComplete({ saved, stage: 'details', metrics: metrics(), today })) {
+            onProgress({ stage: 'details', daysDone: REFRESHED_DAYS + index });
+
+            if (!changedMonths.has(day.slice(0, 7))) {
+              await buildChangedMonths();
+            }
+
+            await importDetails(saved);
+          }
+        }
+      };
+
+      try {
+        await importDays({ from: firstRecentDay, to: today });
+
+        for (const day of daysIn({ from: firstRecentDay, to: today }).reverse()) {
+          const saved = signal.aborted ? null : await rawData.read(day);
+
+          if (saved) {
+            await importDetails(saved);
+          }
         }
 
-        emptyDays = saved && hasData(saved) ? 0 : emptyDays + 1;
+        await buildChangedMonths();
+        await fillDays();
+        await fillDetails();
+      } finally {
+        // Also after a pause or an error, so the daily files match what was saved.
+        await buildChangedMonths();
       }
 
       return [...problems];

@@ -31,7 +31,8 @@ Each metric has its own on/off switch.
 - Refreshes the last three days each time, because Garmin's values can change after a day ends.
 - Then fills every missing day in the chosen period, newest first. This one rule covers the first import, days when Obsidian was closed, interrupted imports and metrics turned on later.
 - The person chooses the period: last 3 days only, 30 days, 90 days, 1 year, 5 years or everything. "Everything" stops after a full year without data. A shorter period never deletes files.
-- Saves after every 28 days of data and shows how far it is. If Obsidian closes, the next sync continues.
+- Details that take one request per day or activity come last, day by day. These are workouts, fitness age, food logs, menstrual cycle and original activity files.
+- Saves after every 28 days of data and after every day of details, and shows how far it is. If Obsidian closes, the next sync continues.
 - Reads only. Nothing is ever sent back to Garmin except the requests themselves.
 
 ### Store data
@@ -55,7 +56,7 @@ Each metric has its own on/off switch.
 ### Handle problems
 
 - **Expired or rejected key** — syncing pauses, one message appears and dashboards keep working on saved data. Syncing continues when the key is replaced in the settings.
-- **Garmin limits requests** — Wristlog keeps what it has and continues after an hour, even when automatic sync is off.
+- **Garmin limits requests** — Wristlog keeps what it has and says when it continues: after the time Garmin asks for, or after an hour. This also works when automatic sync is off. In the first real test, Garmin stopped after roughly 100 requests.
 - **One kind of data can't be read** — the rest is imported. Only the days Garmin fails on go without it, and the reason is shown. For older days, Wristlog asks again once a day.
 - **Missing values** — shown as gaps, never as zero.
 

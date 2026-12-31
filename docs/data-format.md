@@ -42,7 +42,7 @@ _(made-up values)_
 | VO2 max                | `runningVo2Max`, `cyclingVo2Max`, only on days Garmin updates them                                                                                                                            |
 | Weight                 | `weightKg`                                                                                                                                                                                    |
 | Hydration              | `hydrationMl`                                                                                                                                                                                 |
-| Fitness age            | `fitnessAge`, `achievableFitnessAge`                                                                                                                                                          |
+| Fitness age            | `fitnessAge`, `achievableFitnessAge`, once a week for past days                                                                                                                               |
 | Heart rate zones       | `zone1Start` to `zone5Start`, in beats per minute, only on days when Wristlog ran, because Garmin gives only the current zones                                                                |
 | Food logs              | `caloriesEaten`, `proteinGrams`, `carbohydrateGrams`, `fatGrams`                                                                                                                              |
 | Menstrual cycle        | `cycleDay`, `cyclePhase` (Garmin's number for the phase, which it doesn't explain)                                                                                                            |

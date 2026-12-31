@@ -1,5 +1,10 @@
 type HttpRequest = { method: 'GET' | 'POST'; url: string; headers: Record<string, string> };
-type HttpResponse = { status: number; text: string; bytes: ArrayBuffer };
+type HttpResponse = {
+  status: number;
+  headers: Record<string, string>;
+  text: string;
+  bytes: ArrayBuffer;
+};
 export type SendRequest = (request: HttpRequest) => Promise<HttpResponse>;
 
 /** Files in the vault. Paths use "/" and start at the vault root. */

@@ -198,14 +198,14 @@ export const READINGS: readonly Reading[] = [
     name: 'fitnessAge',
     metric: 'fitnessAge',
     dataset: 'fitnessAge',
-    path: '0.fitnessAge',
+    path: 'fitnessAge',
     convert: toOneDecimal,
   },
   {
     name: 'achievableFitnessAge',
     metric: 'fitnessAge',
     dataset: 'fitnessAge',
-    path: '0.achievableFitnessAge',
+    path: 'achievableFitnessAge',
     convert: toOneDecimal,
   },
   {

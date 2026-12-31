@@ -23,7 +23,6 @@ it('reads every page of activities', async () => {
     read,
     metrics: ['activities'],
     range: { from: '2026-12-29', to: '2026-12-29' },
-    today: '2026-12-30',
   });
 
   expect(days.get('2026-12-29')?.responses.activities).toEqual(all);
@@ -43,9 +42,7 @@ describe('when sleep fails', () => {
 
       return await Promise.resolve(answer(daysIn({ from, to })));
     };
-    const days = [
-      ...(await fetchDays({ read, metrics: ['sleep'], range: RANGE, today: RANGE.to })),
-    ];
+    const days = [...(await fetchDays({ read, metrics: ['sleep'], range: RANGE }))];
 
     return {
       failed: days.flatMap(([day, { failed }]) => failed.map((problem) => `${day} ${problem}`)),
@@ -100,50 +97,4 @@ describe('when sleep fails', () => {
     expect(failed).toHaveLength(28);
     expect(failed[0]).toContain('sleep (unexpected answer: no dates)');
   });
-});
-
-it('stops asking day by day once Garmin refuses', async () => {
-  const paths: string[] = [];
-  const days = await fetchDays({
-    read: (path) => {
-      paths.push(path);
-
-      return Promise.reject(new GarminStatusError(403));
-    },
-    metrics: ['menstrualCycle'],
-    range: RANGE,
-    today: RANGE.to,
-  });
-
-  expect(paths).toHaveLength(1);
-  expect(days.get(RANGE.to)?.failed).toEqual(['menstrual cycle (HTTP 403)']);
-});
-
-it('still reads the other workouts when Garmin refuses one', async () => {
-  const activities = [1, 2].map((activityId) => ({
-    activityId,
-    startTimeLocal: `2026-12-2${activityId} 08:00:00`,
-  }));
-  const read = async (path: string): Promise<unknown> => {
-    if (path.includes('search')) {
-      return await Promise.resolve(activities);
-    }
-
-    if (path.includes('activity/1/')) {
-      throw new GarminStatusError(403);
-    }
-
-    return [{ workoutName: 'Easy run' }];
-  };
-  const days = await fetchDays({
-    read,
-    metrics: ['activities', 'workouts'],
-    range: RANGE,
-    today: RANGE.to,
-  });
-
-  expect(days.get('2026-12-21')?.failed).toEqual(['workouts (HTTP 403)']);
-  expect(days.get('2026-12-22')?.responses.workouts).toEqual([
-    { activityId: 2, workouts: [{ workoutName: 'Easy run' }] },
-  ]);
 });

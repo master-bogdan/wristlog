@@ -69,7 +69,8 @@ const ANSWERS: Record<string, unknown> = {
   ],
   'activity/1/workouts': [{ index: 0, workoutName: 'Easy run' }],
   'files/activity/1': 'made-up zip',
-  'fitnessage/v2/2026-12-29': [{ fitnessAge: 30.04, achievableFitnessAge: 28 }],
+  // Garmin documents a list, but sends an object.
+  'fitnessage/v2/2026-12-30': { fitnessAge: 30.04, achievableFitnessAge: 28 },
   'heartRateZones/v2': [
     { sport: 'RUNNING', zone1Floor: 1 },
     { sport: 'DEFAULT', zone1Floor: 100, zone2Floor: 120, zone3Floor: 140 },
@@ -82,7 +83,7 @@ const ANSWERS: Record<string, unknown> = {
 };
 
 type Garmin = typeof world.garmin;
-type Overrides = Record<string, { status: number; text: string }>;
+type Overrides = Record<string, ReturnType<Garmin>>;
 
 export const VALID_KEY = 'made-up-key';
 const TOKEN = 'made-up-token';
