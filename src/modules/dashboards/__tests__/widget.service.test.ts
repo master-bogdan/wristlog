@@ -151,6 +151,64 @@ describe('your own card', () => {
   });
 });
 
+describe('the first days of a week', () => {
+  // 28 December is a Monday.
+  const onMonday = (changes: Partial<Widget>, days: DaysByDate): WidgetModel =>
+    buildWidget({
+      widget: { ...NEW_WIDGET, period: 'week', ...changes },
+      today: '2026-12-28',
+      days,
+      metrics: ALL,
+      units: 'metric',
+    });
+  const days: DaysByDate = {
+    '2026-12-27': { restingHeartRate: 50, stress: 30, activities: [] },
+    '2026-12-28': { restingHeartRate: 51, stress: 40, activities: run('Run', 10) },
+  };
+
+  it('does not compare one day with one day', () => {
+    expect(contentOf(onMonday({ kind: 'what changed' }, days), 'highlights').entries).toEqual([]);
+  });
+
+  it('shows what is known so far, and never a week made of one day', () => {
+    const { tiles } = contentOf(
+      onMonday({ values: ['stress', 'restingHeartRate'] }, days),
+      'values',
+    );
+    const training = onMonday({ kind: 'card', cardId: 'trainingTime' }, days);
+
+    expect(tiles.map(({ value }) => value)).toEqual(['40', '51 bpm']);
+    expect(contentOf(training, 'card').card.figures[0]).toEqual({
+      label: 'Total',
+      value: '30 min',
+    });
+  });
+});
+
+it('compares a total only when most of the days before are known', () => {
+  const days = daysAgo(40, () => ({ activities: run('Run', 5) }));
+  const { tiles } = contentOf(
+    build({ values: ['Workouts', 'Running distance'], period: 30 }, days),
+    'values',
+  );
+
+  // Only 10 of the 30 days before are known.
+  expect(tiles.map(({ value, note }) => `${value}, ${note}`)).toEqual([
+    '30, total',
+    '150 km, total',
+  ]);
+});
+
+it('does not call a day in the future today', () => {
+  const { card } = contentOf(
+    build({ kind: 'card', day: '2027-01-03', period: 'today' }, {}),
+    'card',
+  );
+
+  expect(card.figures[0]?.label).toBe('Jan 3');
+  expect(card.note?.text).toBe('No value for this day');
+});
+
 describe('workouts', () => {
   const days: DaysByDate = {
     '2026-12-01': { activities: run('Too long ago', 5) },

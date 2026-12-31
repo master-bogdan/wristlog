@@ -36,17 +36,26 @@ export const createAheadReader = (
 
     if (start < range.from && !refused.has(dataset.id)) {
       try {
-        const items = await readItems({ read, dataset, range: { from: start, to } });
-        kept.set(dataset.id, { from: start, items });
+        const older = await readItems({ read, dataset, range: { from: start, to } });
+        // Nothing for a long period can also mean that it was too long, so a short one must agree.
+        const isEmpty =
+          older.length === 0 &&
+          (await readItems({ read, dataset, range: { from: range.from, to } })).length === 0;
 
-        return { items: [...known, ...items], failures: [] };
+        if (isEmpty || older.length > 0) {
+          // All of them, because the next range can overlap with this one.
+          const items = [...known, ...older];
+          kept.set(dataset.id, { from: start, items });
+
+          return { items, failures: [] };
+        }
       } catch (error) {
         if (stopsSync(error)) {
           throw error;
         }
-
-        refused.add(dataset.id);
       }
+
+      refused.add(dataset.id);
     }
 
     const { items, failures } = await readPeriod({

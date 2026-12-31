@@ -29,6 +29,10 @@ A widget is anything a person can insert into a note. It knows nothing about the
 
 The note holds a `wristlog` code block. A static widget has a `date` in it, and a dynamic one doesn't. Blocks from v1 keep working and get the pencil too.
 
+Two periods are compared only when at least half of both is known, and at least three days. So the first days of a week show their numbers without a comparison.
+
+The pencil changes a note only if nothing up to the end of the widget has changed since the window was opened. In callouts and lists, the code block has to be edited by hand, and Wristlog says so.
+
 Dashboards keep their own periods.
 
 ## Worth a look
@@ -43,7 +47,7 @@ Time asleep and the sleep score are checked too. Good surprises are shown as wel
 ## Import
 
 - A sign-in that Garmin answers with 404 counts as an expired key.
-- Older days are asked for in the longest periods Garmin allows. They are still saved in parts of 28 days, so a pause costs little.
+- Older days are asked for in the longest periods Garmin allows. They are still saved in parts of 28 days, so a pause costs little. If Garmin refuses a long period or sends nothing for it, a short one is asked for.
 
 ## Not in 0.2
 

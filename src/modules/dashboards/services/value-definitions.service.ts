@@ -8,7 +8,14 @@ import {
   MINUTES_PER_HOUR,
 } from '../utils/formats.utils.ts';
 import { cardDefinitions, field, UNITS } from './card-definitions.service.ts';
-import { activitiesOf, addUp, type AmountOf, sportOf } from './sports.service.ts';
+import {
+  activitiesOf,
+  addUp,
+  type AmountOf,
+  isCommonSport,
+  sportName,
+  sportOf,
+} from './sports.service.ts';
 
 export type ValueDefinition = CardDefinition & { group: string };
 
@@ -201,9 +208,16 @@ const SPORT_VALUE = /^(.+) (?:workouts|time|distance)$/i;
 
 /** The values of a sport that isn't in the days, for example because it was long ago. */
 export const valuesOfSport = (id: string, units: Units): ValueDefinition[] => {
-  const [, name] = SPORT_VALUE.exec(id) ?? [];
+  const [, words] = SPORT_VALUE.exec(id) ?? [];
 
-  return name
-    ? sportValues(`${name.charAt(0).toUpperCase()}${name.slice(1).toLowerCase()}`, units)
-    : [];
+  return words ? sportValues(sportName(words), units) : [];
+};
+
+/** False for a name such as "Sleep time", which only looks like the value of a sport. */
+export const isSportValue = (name: string): boolean => {
+  const [, words = ''] = SPORT_VALUE.exec(name) ?? [];
+  const others = valueDefinitions({}, 'metric').filter(({ group }) => group !== 'Sports');
+  const isOther = others.some(({ title }) => title.toLowerCase().includes(words.toLowerCase()));
+
+  return words !== '' && (isCommonSport(sportName(words)) || !isOther);
 };

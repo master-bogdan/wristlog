@@ -25,16 +25,14 @@ export const registerWidgets = (plugin: Plugin, source: DashboardSource): void =
       return null;
     }
 
-    const from = blockAt(place.text, place);
-
-    if (from === null) {
+    if (blockAt(place) === null) {
       return null;
     }
 
-    return async (to) => {
+    return async (block) => {
       let isReplaced = false;
       await vault.process(file, (note) => {
-        const changed = replaceBlock(note, place, { from, to });
+        const changed = replaceBlock(note, place, block);
         isReplaced = changed !== null;
 
         return changed ?? note;

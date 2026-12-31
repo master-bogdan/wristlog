@@ -10,7 +10,7 @@ import { type CardsInput, daysToLoad, readHistory } from './card-history.service
 import { buildCard, buildCards } from './cards.service.ts';
 import { whatChanged, worthALook } from './highlights.service.ts';
 import { todayCard } from './today-card.service.ts';
-import { trendOf } from './trend.service.ts';
+import { totalBefore, trendOf } from './trend.service.ts';
 import { valueDefinitions, valuesOfSport } from './value-definitions.service.ts';
 import { movingName, resolvePeriod } from './widget-period.service.ts';
 import { workoutsOf } from './workouts.service.ts';
@@ -40,7 +40,7 @@ const periodTile = (definition: CardDefinition, input: CardsInput, period: numbe
   const tile = { id, title, isBars: form === 'bars', history: values.slice(-period) };
 
   if (isTotal) {
-    const before = totalOf(values.slice(-2 * period, -period));
+    const before = totalBefore(values, period);
 
     return {
       ...tile,
@@ -60,7 +60,11 @@ const periodTile = (definition: CardDefinition, input: CardsInput, period: numbe
 
   return {
     ...tile,
-    value: showValue(definition, averageOf(finalValues.slice(-period))),
+    // On the first day of a week, only a value that still changes may be known.
+    value: showValue(
+      definition,
+      averageOf(finalValues.slice(-period)) ?? averageOf(values.slice(-period)),
+    ),
     note: trend ? `average · ${comparison}` : 'average',
     isUnwanted: isMoved && watchFor === (isUp ? 'high' : 'low'),
   };
@@ -140,7 +144,8 @@ export const buildWidget = (request: WidgetInput): WidgetModel => {
   const input: CardsInput = {
     days,
     lastDay: last,
-    isLastDayOver: last < today,
+    // A day in the future has no value yet, but it isn't today either.
+    isLastDayOver: last !== today,
     period: length,
     metrics,
     units,

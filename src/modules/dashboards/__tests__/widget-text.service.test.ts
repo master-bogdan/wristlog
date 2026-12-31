@@ -89,6 +89,19 @@ describe('a widget in a note', () => {
     expect(readWidget(text)).toMatchObject({ ...changes });
   });
 
+  it.each(['Sleep time', 'Awake time', 'Heart distance'])('knows that %s is no sport', (name) => {
+    expect(() => readWidget(`widget: own card\nvalues: ${name}`)).toThrow('There is no value');
+  });
+
+  it('finds a sport however it is written', () => {
+    expect(readWidget('widget: workouts\nsport: strength training').sport).toBe(
+      'Strength training',
+    );
+    expect(readWidget('widget: own card\nvalues: RUNNING distance').values).toEqual([
+      'Running distance',
+    ]);
+  });
+
   it('writes a date only for a static widget', () => {
     expect(textOf(NEW_WIDGET)).not.toContain('date');
   });
@@ -96,17 +109,48 @@ describe('a widget in a note', () => {
 
 describe('changing a widget', () => {
   const NOTE = 'Before\n```wristlog\ncard: Sleep\n```\nAfter';
-  const PLACE = { lineStart: 1, lineEnd: 3 };
+  const PLACE = { text: NOTE, lineStart: 1, lineEnd: 3 };
   const from = '```wristlog\ncard: Sleep\n```';
 
   it('replaces only its own block', () => {
-    expect(blockAt(NOTE, PLACE)).toBe(from);
-    expect(replaceBlock(NOTE, PLACE, { from, to: 'NEW' })).toBe('Before\nNEW\nAfter');
+    expect(blockAt(PLACE)).toBe(from);
+    expect(replaceBlock(NOTE, PLACE, 'NEW')).toBe('Before\nNEW\nAfter');
+    expect(replaceBlock(`${NOTE}\nWritten later`, PLACE, 'NEW')).toBe(
+      'Before\nNEW\nAfter\nWritten later',
+    );
   });
 
   it('leaves a note alone that has changed in the meantime', () => {
-    expect(replaceBlock(`One more line\n${NOTE}`, PLACE, { from, to: 'NEW' })).toBeNull();
-    expect(replaceBlock('', PLACE, { from, to: 'NEW' })).toBeNull();
+    expect(replaceBlock(`One more line\n${NOTE}`, PLACE, 'NEW')).toBeNull();
+    expect(replaceBlock(NOTE.replace('Sleep', 'Steps'), PLACE, 'NEW')).toBeNull();
+    expect(replaceBlock('', PLACE, 'NEW')).toBeNull();
+  });
+
+  it('never takes one of two equal widgets for the other', () => {
+    const text = `${from}\n${from}`;
+    const second = { text, lineStart: 3, lineEnd: 5 };
+
+    expect(replaceBlock(text, second, 'NEW')).toBe(`${from}\nNEW`);
+    // Three new lines above put the first one where the second one was.
+    expect(replaceBlock(`1\n2\n3\n${text}`, second, 'NEW')).toBeNull();
+  });
+
+  it.each([
+    ['Obsidian keeps them', (note: string) => note],
+    ['Obsidian leaves them out', (note: string) => note.replaceAll('\r', '')],
+  ])('keeps Windows line endings when %s', (_, asObsidian) => {
+    const note = NOTE.replaceAll('\n', '\r\n');
+
+    expect(replaceBlock(note, { ...PLACE, text: asObsidian(note) }, 'NEW\nBLOCK')).toBe(
+      'Before\r\nNEW\r\nBLOCK\r\nAfter',
+    );
+
+    // The widget is the last thing in the note.
+    const short = note.slice(0, note.indexOf('\r\nAfter'));
+
+    expect(replaceBlock(short, { ...PLACE, text: asObsidian(short) }, 'NEW\nBLOCK')).toBe(
+      'Before\r\nNEW\r\nBLOCK',
+    );
   });
 
   it.each([
@@ -114,6 +158,8 @@ describe('changing a widget', () => {
     ['another language', '```js\ncard: Sleep\n```'],
     ['text after it', '```wristlog\ncard: Sleep\n```\nMy text'],
   ])('does not touch %s', (_, note) => {
-    expect(blockAt(note, { lineStart: 0, lineEnd: note.split('\n').length - 1 })).toBeNull();
+    const lineEnd = note.split('\n').length - 1;
+
+    expect(blockAt({ text: note, lineStart: 0, lineEnd })).toBeNull();
   });
 });

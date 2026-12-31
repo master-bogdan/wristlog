@@ -17,11 +17,17 @@ const FAMILIES: readonly [part: string, sport: string][] = [
   ['hiking', 'Hiking'],
 ];
 
+/** Writes the name of a sport like everywhere else, such as "Strength training". */
+export const sportName = (words: string): string =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1).toLowerCase()}`;
+
+export const isCommonSport = (name: string): boolean =>
+  FAMILIES.some(([, sport]) => sport === name);
+
 export const sportOf = ({ type = 'other' }: Activity): string => {
   const family = FAMILIES.find(([part]) => type.includes(part));
-  const words = type.replaceAll('_', ' ');
 
-  return family?.[1] ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+  return family?.[1] ?? sportName(type.replaceAll('_', ' '));
 };
 
 export const activitiesOf = ({ activities }: DailyValues): Activity[] =>

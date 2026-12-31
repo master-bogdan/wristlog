@@ -9,12 +9,12 @@ type Dated = Pick<Widget, 'period' | 'day'>;
 
 export type ResolvedPeriod = {
   first: CalendarDay;
-  /** The last day that can have data: never after today in a week, month or year. */
+  /** The last day that can have data. */
   last: CalendarDay;
   length: Period;
   /** The dates of the whole period. */
   dates: string;
-  /** Such as "4 of 7 days", for a week, month or year that isn't over. */
+  /** Such as "4 of 7 days", for a period that isn't over. */
   part: string | null;
 };
 
@@ -24,37 +24,35 @@ const lastOfMonth = (day: CalendarDay): CalendarDay => {
   return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 };
 
-const calendarPeriod = (
-  period: 'week' | 'month' | 'year',
+const wholePeriod = (
+  period: Widget['period'],
   day: CalendarDay,
 ): { first: CalendarDay; end: CalendarDay } => {
-  if (period === 'week') {
-    const first = weekOf(day);
+  switch (period) {
+    case 'today':
+      return { first: day, end: day };
+    case 'week': {
+      const first = weekOf(day);
 
-    return { first, end: addDays(first, DAYS_PER_WEEK - 1) };
+      return { first, end: addDays(first, DAYS_PER_WEEK - 1) };
+    }
+    case 'month':
+      return { first: `${day.slice(0, 7)}-01`, end: lastOfMonth(day) };
+    case 'year':
+      return { first: `${day.slice(0, 4)}-01-01`, end: `${day.slice(0, 4)}-12-31` };
+    default:
+      return { first: addDays(day, 1 - period), end: day };
   }
-
-  return period === 'month'
-    ? { first: `${day.slice(0, 7)}-01`, end: lastOfMonth(day) }
-    : { first: `${day.slice(0, 4)}-01-01`, end: `${day.slice(0, 4)}-12-31` };
 };
 
 export const resolvePeriod = ({ period, day }: Dated, today: CalendarDay): ResolvedPeriod => {
-  const chosen = day ?? today;
+  const { first, end } = wholePeriod(period, day ?? today);
+  const dates = formatDays(first, end, today);
 
-  if (period === 'today' || typeof period === 'number') {
-    const first = period === 'today' ? chosen : addDays(chosen, 1 - period);
-
-    return {
-      first,
-      last: chosen,
-      length: period,
-      dates: formatDays(first, chosen, today),
-      part: null,
-    };
+  if (period === 'today') {
+    return { first, last: end, length: period, dates, part: null };
   }
 
-  const { first, end } = calendarPeriod(period, chosen);
   const isOver = end <= today;
   // A period that hasn't started yet shows its first day, which has no data.
   const lastSoFar = first > today ? first : today;
@@ -65,7 +63,7 @@ export const resolvePeriod = ({ period, day }: Dated, today: CalendarDay): Resol
     first,
     last,
     length,
-    dates: formatDays(first, end, today),
+    dates,
     part: isOver ? null : `${length} of ${daysIn({ from: first, to: end }).length} days`,
   };
 };

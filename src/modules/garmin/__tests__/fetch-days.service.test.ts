@@ -176,6 +176,39 @@ describe('reading ahead', () => {
     expect(await readYear(31)).toEqual({ missing: [], requests: 12 });
   });
 
+  it('still has every day when a range overlaps with an earlier one', async () => {
+    const readDays = createDaysReader(async (path) => {
+      const [from = '', to = ''] = path.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+
+      return await Promise.resolve(daysIn({ from, to }).map((calendarDate) => ({ calendarDate })));
+    });
+    const read = async (from: CalendarDay, to: CalendarDay): Promise<CalendarDay[]> => {
+      const range = { from, to };
+      const days = await readDays({ metrics: ['sleep'], range, oldest: '2026-01-01' });
+
+      return [...days].flatMap(([day, { responses }]) => (responses.sleep ? [] : [day]));
+    };
+
+    await read('2026-12-03', '2026-12-30');
+    await read('2026-11-05', '2026-12-02');
+    // A metric that was turned on in the meantime makes the sync ask for these days again.
+    expect(await read('2026-11-04', '2026-12-01')).toEqual([]);
+  });
+
+  it('does not believe that a long period is empty when a short one is not', async () => {
+    const readDays = createDaysReader(async (path) => {
+      const [from = '', to = ''] = path.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+      const days = daysIn({ from, to });
+
+      return await Promise.resolve(
+        days.length > 28 ? null : days.map((calendarDate) => ({ calendarDate })),
+      );
+    });
+    const days = await readDays({ metrics: ['sleep'], range: RANGE, oldest: '2026-01-01' });
+
+    expect([...days.values()].filter(({ responses }) => responses.sleep)).toHaveLength(28);
+  });
+
   it('leaves no day out when Garmin refuses a long period', async () => {
     expect(await readYear(28)).toEqual({ missing: [], requests: 14 });
   });

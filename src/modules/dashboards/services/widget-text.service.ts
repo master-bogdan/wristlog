@@ -2,7 +2,8 @@ import { type CalendarDay, isCalendarDay, ReadableError } from '#common';
 
 import type { Widget, WidgetKind, WidgetPeriod } from '../types/widget.types.ts';
 import { cardDefinitions } from './card-definitions.service.ts';
-import { valueDefinitions, valuesOfSport } from './value-definitions.service.ts';
+import { sportName } from './sports.service.ts';
+import { isSportValue, valueDefinitions, valuesOfSport } from './value-definitions.service.ts';
 
 const PERIODS = new Map<string, WidgetPeriod>([
   ['today', 'today'],
@@ -81,7 +82,9 @@ const readCard = (name: string): string => {
 const readValue = (name: string): string => {
   const value =
     VALUES.find(({ id, title }) => [id, title].map(simplify).includes(simplify(name))) ??
-    valuesOfSport(name, 'metric').find(({ id }) => simplify(id) === simplify(name));
+    (isSportValue(name) ? valuesOfSport(name, 'metric') : []).find(
+      ({ id }) => simplify(id) === simplify(name),
+    );
 
   if (!value) {
     throw new ReadableError(
@@ -146,6 +149,7 @@ const readDay = (options: Map<string, string>): CalendarDay | null => {
 export const readWidget = (text: string): Widget => {
   const options = readOptions(text);
   const kind = readKind(options);
+  const sport = options.get('sport');
   const names = (options.get('values') ?? '').split(',').map((name) => name.trim());
   const values = names.filter(Boolean).map(readValue);
 
@@ -160,7 +164,7 @@ export const readWidget = (text: string): Widget => {
     title: options.get('title') ?? NEW_WIDGET.title,
     values: values.length > 0 ? values : NEW_WIDGET.values,
     hasCharts: options.get('charts')?.toLowerCase() !== 'off',
-    sport: options.get('sport') ?? null,
+    sport: sport ? sportName(sport) : null,
     period: readPeriod(options, kind),
     day: readDay(options),
   };
@@ -189,28 +193,41 @@ export const writeWidget = (widget: Widget): string => {
   return ['```wristlog', ...lines.filter((line) => line !== null), '```'].join('\n');
 };
 
-type Place = { lineStart: number; lineEnd: number };
+/** Where a widget is in a note, and the text of the note at that time. */
+type Place = { text: string; lineStart: number; lineEnd: number };
 
-/** The text of a widget's code block, or null when these lines hold something else too. */
-export const blockAt = (note: string, { lineStart, lineEnd }: Place): string | null => {
-  const lines = note.split('\n').slice(lineStart, lineEnd + 1);
+/** Obsidian doesn't say if it keeps the line endings of Windows. */
+const withoutReturns = (lines: string[]): string => lines.join('\n').replaceAll('\r', '');
+
+/** The code block of a widget, or null when these lines hold something else too. */
+export const blockAt = ({ text, lineStart, lineEnd }: Place): string | null => {
+  const lines = text.split('\n').slice(lineStart, lineEnd + 1);
   const isBlock = /^(`{3,}|~{3,}) *wristlog\s*$/.test(lines[0] ?? '');
   const isClosed = /^(`{3,}|~{3,})\s*$/.test(lines.at(-1) ?? '');
 
-  return isBlock && isClosed ? lines.join('\n') : null;
+  return isBlock && isClosed ? withoutReturns(lines) : null;
 };
 
-/** Puts a changed widget in the place of the old one. Null when the note has changed there. */
-export const replaceBlock = (
-  note: string,
-  place: Place,
-  { from, to }: { from: string; to: string },
-): string | null => {
-  if (blockAt(note, place) !== from) {
+/**
+ * Puts a changed widget in the place of the old one. Null when anything up to the end of the block
+ * has changed since then, because the same lines could now be another widget.
+ */
+export const replaceBlock = (note: string, place: Place, block: string): string | null => {
+  const upToBlock = (text: string): string =>
+    withoutReturns(text.split('\n').slice(0, place.lineEnd + 1));
+
+  if (blockAt(place) === null || upToBlock(note) !== upToBlock(place.text)) {
     return null;
   }
 
   const lines = note.split('\n');
+  const endOf = (index: number): string => (lines[index]?.endsWith('\r') ? '\r' : '');
+  // The last line of a note has no line ending at all.
+  const last = endOf(place.lineEnd);
 
-  return [...lines.slice(0, place.lineStart), to, ...lines.slice(place.lineEnd + 1)].join('\n');
+  return [
+    ...lines.slice(0, place.lineStart),
+    `${block.replaceAll('\n', `${endOf(place.lineStart)}\n`)}${last}`,
+    ...lines.slice(place.lineEnd + 1),
+  ].join('\n');
 };

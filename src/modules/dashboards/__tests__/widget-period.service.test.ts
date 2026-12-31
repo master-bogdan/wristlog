@@ -26,7 +26,9 @@ it.each<[Widget['period'], string | null, object]>([
   ['month', '2026-02-10', { first: '2026-02-01', last: '2026-02-28', length: 28, part: null }],
   ['month', '2024-02-10', { last: '2024-02-29', dates: 'Feb 1 – Feb 29, 2024' }],
   ['year', null, { first: '2026-01-01', last: TODAY, length: 365, part: null }],
-  // A week that hasn't started yet, for example in a note made in advance.
+  // Notes made in advance, with days that haven't come yet.
+  [7, '2027-01-03', { first: '2026-12-28', last: TODAY, length: 4, part: '4 of 7 days' }],
+  ['today', '2027-01-03', { first: '2027-01-03', last: '2027-01-03', length: 'today', part: null }],
   ['week', '2027-01-05', { first: '2027-01-04', last: '2027-01-04', part: '1 of 7 days' }],
 ])('knows the days of %s with the date %s', (period, day, expected) => {
   expect(resolvePeriod({ period, day }, TODAY)).toMatchObject(expected);
